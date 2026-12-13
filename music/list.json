@@ -1,6 +1,6 @@
 [
   {"title":"Accept - Metal Heart","file":"Accept - Metal Heart.mp3","level":"levels/Accept - Metal Heart.json"},
-  "Rainbow - Kill The King.mp3",
+  {"title":"Rainbow - Kill The King","file":"Rainbow - Kill The King.mp3","level":"levels/Rainbow - Kill The King.json"},
   "Yngwie Malmsteen - Rising Force.mp3",
   {"title":"Black Sabbath - Heaven And Hell","file":"Black Sabbath - Heaven And Hell.mp3","level":"levels/Black Sabbath - Heaven And Hell.json"},
   "Evanescence - Bring Me To Life.mp3",

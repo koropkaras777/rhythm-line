@@ -36,6 +36,15 @@ summary{cursor:pointer;font-weight:600}
 #bar{position:fixed;top:16px;left:6%;right:6%;height:8px;border-radius:5px;background:rgba(255,255,255,.15)}
 #fill{display:block;height:100%;width:0;border-radius:5px;background:linear-gradient(90deg,#5ef2ff,#ffd34d)}
 #flag{position:absolute;right:-10px;top:-16px;font-size:22px;filter:drop-shadow(0 0 6px #ffd34d)}
+/* контраст HUD під кольори рівня */
+#ready{text-shadow:0 0 3px var(--halo),0 0 6px var(--halo),0 0 12px var(--halo)}
+#ready div{opacity:1!important;font-weight:600}
+body.light #ready{color:#0e1020}
+body.light #bar{background:rgba(14,16,32,.22)}
+body.light #fill{background:linear-gradient(90deg,#0369a1,#7e22ce)}
+body.light .tk{background:#3a3f57}
+body.light .tk.ok{background:#047857}
+body.light #flag{filter:drop-shadow(0 0 3px #0e1020)}
 </style>
 </head>
 <body>
@@ -141,7 +150,7 @@ sel.onchange=()=>{custom=null;$('#file').value='';};
 $('#file').onchange=e=>{custom=e.target.files[0]||null;if(custom){sel.add(new Option('📂 '+custom.name,'c'),0);sel.value='c';}};
 
 async function loadSong(){
-  let ab,type='',level=null;
+  let ab,type='',level=null,colors=null;
   if(custom){ab=await custom.arrayBuffer();type=custom.type;}
   else{
     const s=songs[sel.value];if(!s)throw Error(t('errPick'));
@@ -149,15 +158,15 @@ async function loadSong(){
     ab=await r.arrayBuffer();
     if(s.level)try{                             // ручний рівень; якщо його немає, буде автогенерація
       const lr=await fetch(encodeURI(s.level));
-      const p=lr.ok&&(await lr.json()).points;
-      if(p&&p.length)level=p.map(q=>+q.t).sort((a,b)=>a-b);
+      const d=lr.ok&&await lr.json(),p=d&&d.points;
+      if(p&&p.length){level=p.map(q=>+q.t).sort((a,b)=>a-b);colors=d.colors;}
     }catch(e){console.warn('level:',e);}
   }
   const url=URL.createObjectURL(new Blob([ab.slice(0)],{type}));
   const ac=new (window.AudioContext||window.webkitAudioContext)();
   let buf;try{buf=await ac.decodeAudioData(ab);}catch(e){throw Error(t('errDecode'));}
   ac.close();
-  return{url,buf,level};
+  return{url,buf,level,colors};
 }
 
 /* ---------- аналіз ритму (спектральний потік + адаптивний поріг) ---------- */
@@ -195,6 +204,32 @@ async function analyze(buf,prog,gap){
 }
 
 /* ---------- рівень ---------- */
+const DEF={line:'#5ef2ff',left:'#4b5599',right:'#4b5599',neon:false,track:'#1b1f3d',bg:'#0e1020'};
+function readColors(c){                        // відсутні або некоректні значення -> стандартні
+  const r={...DEF};
+  for(const k in DEF)if(k==='neon')r.neon=c?.neon===true;else if(/^#[0-9a-f]{6}$/i.test(c?.[k]))r[k]=c[k];
+  return r;
+}
+// краї доріжки: ліворуч і праворуч за напрямком руху
+function edges(P,o){
+  const n=P.length-1;
+  return[-1,1].map(side=>P.map((p,i)=>{
+    if(!i)return{x:p.x+side*o,y:p.y+o};
+    if(i<n)return{x:p.x+side*o,y:p.y+side*o};
+    return (n-1)%2?{x:p.x+o,y:p.y+side*o}:{x:p.x+side*o,y:p.y-o};
+  }));
+}
+function trace(a){ctx.beginPath();a.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));}
+function drawTrack(P,w,C){
+  const[a,b]=edges(P,w/2);
+  trace([...a,...b.slice().reverse()]);ctx.fillStyle=C.track;ctx.fill();
+  ctx.lineWidth=4;ctx.lineJoin='miter';ctx.lineCap='square';
+  edges(P,w/2+2).forEach((e,i)=>{
+    ctx.strokeStyle=ctx.shadowColor=i?C.right:C.left;ctx.shadowBlur=C.neon?18:0;
+    trace(e);ctx.stroke();if(C.neon)ctx.stroke();
+  });
+  ctx.shadowBlur=0;
+}
 function build(beats,dur,w,manual){
   const t=[-LEAD],P=[{x:0,y:0}];
   for(const b of beats)if(manual?b>0&&b<dur:b>.8&&b<dur-1.5)t.push(b);
@@ -213,6 +248,12 @@ const inside=(j,x,y)=>{const a=L.P[j],b=L.P[j+1],h=L.w/2;
 
 /* ---------- стан гри ---------- */
 let cpSave=-1;
+// світлий фон рівня -> темні написи та прогрес-бар (поріг яскравості за WCAG)
+function theme(bg){
+  const[r,g,b]=[1,3,5].map(i=>{const c=parseInt(bg.slice(i,i+2),16)/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;});
+  document.body.classList.toggle('light',.2126*r+.7152*g+.0722*b>.179);
+  document.body.style.setProperty('--halo',bg);
+}
 function markCp(){document.querySelectorAll('.tk').forEach((e,i)=>e.classList.toggle('ok',i<g.cpn));}
 function reset(ci){
   if(typeof ci!=='number')ci=-1;
@@ -230,6 +271,7 @@ function reset(ci){
   L.cp.forEach(c=>{const d=document.createElement('span');d.className='tk';d.style.left=c.q+'%';$('#bar').appendChild(d);});
   markCp();
   $('#ctl').classList.toggle('hide',!opt.auto);$('#pb').textContent='⏸';
+  theme((song?.colors||DEF).bg);
   $('#bar').classList.remove('hide');$('#end').classList.add('hide');$('#ready').classList.remove('hide');
   $('#hintTxt').style.display=opt.hints&&!opt.auto?'':'none';$('#autoTxt').style.display=opt.auto?'':'none';
   $('#info').textContent=t('turns')+(L.n-1);
@@ -270,9 +312,9 @@ $('#play').onclick=async()=>{
   st='loading';$('#play').disabled=true;const msg=$('#st');
   try{
     msg.textContent=t('loading');
-    const {url,buf,level}=await loadSong();
+    const {url,buf,level,colors}=await loadSong();
     const beats=level||await analyze(buf,p=>msg.textContent=t('analysis')+Math.round(p*100)+'%',opt.gap);
-    audio.src=url;song={beats,dur:buf.duration,manual:!!level};
+    audio.src=url;song={beats,dur:buf.duration,manual:!!level,colors:readColors(colors)};
     msg.textContent='';$('#menu').classList.add('hide');reset();
   }catch(e){msg.textContent=e.message||t('errGen');st='menu';}
   $('#play').disabled=false;
@@ -304,7 +346,8 @@ function update(now){
 }
 
 function draw(){
-  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#0e1020';ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.setTransform(1,0,0,1,0,0);const C=song?.colors||DEF;
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=C.bg;ctx.fillRect(0,0,cv.width,cv.height);
   if(!L||!g)return;
   // плавна камера: експоненційне наздоганяння голови + згасання візуального зсуву
   const nw=performance.now(),fd=Math.min(.1,g.lt?(nw-g.lt)/1000:0);g.lt=nw;
@@ -319,8 +362,7 @@ function draw(){
   for(let j=0;j<L.n;j++){const a=L.P[j],b=L.P[j+1];
     if(Math.max(a.x,b.x)+h<g.cx-R||Math.min(a.x,b.x)-h>g.cx+R||Math.max(a.y,b.y)+h<g.cy-R||Math.min(a.y,b.y)-h>g.cy+R)continue;
     vis.push([Math.min(a.x,b.x)-h,Math.min(a.y,b.y)-h,Math.abs(a.x-b.x)+L.w,Math.abs(a.y-b.y)+L.w,j]);}
-  ctx.fillStyle='#4b5599';for(const r of vis)ctx.fillRect(r[0]-4,r[1]-4,r[2]+8,r[3]+8);
-  ctx.fillStyle='#1b1f3d';for(const r of vis)ctx.fillRect(r[0],r[1],r[2],r[3]);
+  drawTrack(L.P,L.w,C);
   // позначки поворотів
   if(opt.hints)for(const r of vis){const j=r[4]+1;if(j>=L.n)continue;const p=L.P[j];
     ctx.beginPath();ctx.arc(p.x,p.y,j===g.k+1?7:4,0,7);ctx.fillStyle=j===g.k+1?'#ffd34d':'rgba(255,255,255,.18)';ctx.fill();}
@@ -349,8 +391,8 @@ function draw(){
   ctx.strokeStyle='#ffd34d';ctx.lineWidth=3;ctx.beginPath();
   dv[1]?(ctx.moveTo(e.x-h,e.y),ctx.lineTo(e.x+h,e.y)):(ctx.moveTo(e.x,e.y-h),ctx.lineTo(e.x,e.y+h));ctx.stroke();
   // лінія гравця
-  ctx.lineWidth=8;ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#5ef2ff';
-  ctx.shadowColor='#5ef2ff';ctx.shadowBlur=14;
+  ctx.lineWidth=8;ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle=C.line;
+  ctx.shadowColor=C.line;ctx.shadowBlur=14;
   ctx.beginPath();g.trail.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.lineTo(hx,hy);ctx.stroke();
   ctx.beginPath();ctx.arc(hx,hy,8,0,7);ctx.fillStyle='#fff';ctx.fill();
   ctx.shadowBlur=0;
