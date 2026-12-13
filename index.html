@@ -133,7 +133,7 @@ $('#lang').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 applyLang();
 const sel=$('#sel');
 fetch('music/list.json').then(r=>r.json()).then(l=>{
-  songs=l.map(x=>typeof x==='string'?{title:x.replace(/\.[^.]+$/,''),file:x}:x);
+  songs=l.map(x=>({title:(x.file||x).replace(/\.[^.]+$/,''),...(typeof x==='string'?{file:x}:x)}));
   songs.forEach((s,i)=>sel.add(new Option(s.title,i)));
   if(!songs.length)throw 0;
 }).catch(()=>{{const o=new Option('','');o.dataset.i18n='empty';sel.add(o);applyLang();}});
@@ -141,18 +141,23 @@ sel.onchange=()=>{custom=null;$('#file').value='';};
 $('#file').onchange=e=>{custom=e.target.files[0]||null;if(custom){sel.add(new Option('📂 '+custom.name,'c'),0);sel.value='c';}};
 
 async function loadSong(){
-  let ab,type='';
+  let ab,type='',level=null;
   if(custom){ab=await custom.arrayBuffer();type=custom.type;}
   else{
     const s=songs[sel.value];if(!s)throw Error(t('errPick'));
     const r=await fetch('music/'+encodeURI(s.file));if(!r.ok)throw Error(t('errLoad'));
     ab=await r.arrayBuffer();
+    if(s.level)try{                             // ручний рівень; якщо його немає, буде автогенерація
+      const lr=await fetch(encodeURI(s.level));
+      const p=lr.ok&&(await lr.json()).points;
+      if(p&&p.length)level=p.map(q=>+q.t).sort((a,b)=>a-b);
+    }catch(e){console.warn('level:',e);}
   }
   const url=URL.createObjectURL(new Blob([ab.slice(0)],{type}));
   const ac=new (window.AudioContext||window.webkitAudioContext)();
   let buf;try{buf=await ac.decodeAudioData(ab);}catch(e){throw Error(t('errDecode'));}
   ac.close();
-  return{url,buf};
+  return{url,buf,level};
 }
 
 /* ---------- аналіз ритму (спектральний потік + адаптивний поріг) ---------- */
@@ -190,9 +195,9 @@ async function analyze(buf,prog,gap){
 }
 
 /* ---------- рівень ---------- */
-function build(beats,dur,w){
+function build(beats,dur,w,manual){
   const t=[-LEAD],P=[{x:0,y:0}];
-  for(const b of beats)if(b>.8&&b<dur-1.5)t.push(b);
+  for(const b of beats)if(manual?b>0&&b<dur:b>.8&&b<dur-1.5)t.push(b);
   t.push(dur);
   for(let i=0;i<t.length-1;i++){
     const l=V*(t[i+1]-t[i]),p=P[i];
@@ -211,7 +216,7 @@ let cpSave=-1;
 function markCp(){document.querySelectorAll('.tk').forEach((e,i)=>e.classList.toggle('ok',i<g.cpn));}
 function reset(ci){
   if(typeof ci!=='number')ci=-1;
-  L=build(song.beats,song.dur,opt.w);
+  L=build(song.beats,song.dur,opt.w,song.manual);
   g={T:-LEAD,t0:0,hold:false,cpn:0,x:0,y:0,d:0,trail:[{x:0,y:0}],k:0,nt:1,cx:0,cy:0,ox:0,oy:0,lt:0,started:false,last:0};
   if(ci>=0){                                   // продовження з чекпойнта
     const c=L.cp[ci],k=c.k;
@@ -265,9 +270,9 @@ $('#play').onclick=async()=>{
   st='loading';$('#play').disabled=true;const msg=$('#st');
   try{
     msg.textContent=t('loading');
-    const {url,buf}=await loadSong();
-    const beats=await analyze(buf,p=>msg.textContent=t('analysis')+Math.round(p*100)+'%',opt.gap);
-    audio.src=url;song={beats,dur:buf.duration};
+    const {url,buf,level}=await loadSong();
+    const beats=level||await analyze(buf,p=>msg.textContent=t('analysis')+Math.round(p*100)+'%',opt.gap);
+    audio.src=url;song={beats,dur:buf.duration,manual:!!level};
     msg.textContent='';$('#menu').classList.add('hide');reset();
   }catch(e){msg.textContent=e.message||t('errGen');st='menu';}
   $('#play').disabled=false;

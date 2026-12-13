@@ -2,7 +2,7 @@
   "Accept - Metal Heart.mp3",
   "Rainbow - Kill The King.mp3",
   "Yngwie Malmsteen - Rising Force.mp3",
-  "Black Sabbath - Heaven And Hell.mp3",
+  {"title":"Black Sabbath - Heaven And Hell","file":"Black Sabbath - Heaven And Hell.mp3","level":"levels/Black Sabbath - Heaven And Hell.json"},
   "Evanescence - Bring Me To Life.mp3",
   "Dio - Egypt (The Chains Are On).mp3",
   "Iron Maiden - Wasting Love.mp3",
