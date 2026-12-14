@@ -1,0 +1,49 @@
+{
+ "face it alone tap": {
+  "flash": {
+   "color": "#f4ff5c",
+   "colors": [
+    "#c2bb00",
+    "#1c1c1c"
+   ],
+   "neon": false,
+   "grad": true,
+   "alt": false,
+   "dyn": false,
+   "w": [
+    20,
+    80
+   ],
+   "type": "radial",
+   "angle": 45,
+   "alts": [
+    {
+     "c": "#ef4444",
+     "len": 32
+    },
+    {
+     "c": "#22c55e",
+     "len": 32
+    }
+   ],
+   "mode": "move",
+   "time": 8,
+   "dur": 1
+  },
+  "shake": {
+   "power": 2,
+   "dur": 0.4
+  }
+ },
+ "face it alone fire": {
+  "color": {
+   "line": "#e70808",
+   "left": "#ff0000",
+   "right": "#ff0000"
+  },
+  "fade": {
+   "dur": 0.5,
+   "ease": "smooth"
+  }
+ }
+}
