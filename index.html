@@ -545,7 +545,10 @@ function tap(){
   if(st==='ready')startPlay();
   else if(st==='play'&&!opt.auto&&!(g.hold&&!g.started)){g.trail.push({x:g.x,y:g.y});g.d^=1;}
 }
-cv.addEventListener('pointerdown',e=>{if(e.button===0){e.preventDefault();tap();}});
+// мишу ловимо через mousedown: так ПКМ спрацьовує, навіть коли ЛКМ ще затиснута
+cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){e.preventDefault();tap();}});
+cv.addEventListener('mousedown',e=>{if(e.button===0||e.button===2){e.preventDefault();tap();}});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{
   if(e.code!=='Space')return;
   if(st==='menu'||st==='loading')return;
@@ -647,7 +650,17 @@ function draw(){
   ctx.shadowBlur=0;
   if(st==='dead'){ctx.beginPath();ctx.arc(hx,hy,26,0,7);ctx.strokeStyle='#ff4d6d';ctx.lineWidth=5;ctx.stroke();}
 }
-(function loop(now){requestAnimationFrame(loop);if(st==='play')update(now);draw();})(performance.now());
+// Screen Wake Lock: не даємо екрану згаснути, поки йде рівень
+let wake=null,wakeBusy=false,wakeRetry=0;
+function keepAwake(on){
+  if(!on){if(wake){wake.release().catch(()=>{});wake=null;}return;}
+  if(wake||wakeBusy||!navigator.wakeLock||document.visibilityState!=='visible'||performance.now()<wakeRetry)return;
+  wakeBusy=true;
+  navigator.wakeLock.request('screen').then(l=>{
+    wake=l;l.addEventListener('release',()=>{if(wake===l)wake=null;}); // система знімає блокування при згортанні
+  }).catch(()=>{wakeRetry=performance.now()+5000;}).finally(()=>{wakeBusy=false;});
+}
+(function loop(now){requestAnimationFrame(loop);if(st==='play')update(now);keepAwake(st==='play'&&!g.paused);draw();})(performance.now());
 </script>
 </body>
 </html>
