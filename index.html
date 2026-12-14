@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Rhythm Line</title>
-<link rel="icon" type="image/x-icon" href="/rhythm-line/images/favicon.ico">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#0e1020;color:#fff;font-family:system-ui,Segoe UI,Roboto,sans-serif;overflow:hidden;touch-action:none;user-select:none}
@@ -46,6 +45,9 @@ body.light #fill{background:linear-gradient(90deg,#0369a1,#7e22ce)}
 body.light .tk{background:#3a3f57}
 body.light .tk.ok{background:#047857}
 body.light #flag{filter:drop-shadow(0 0 3px #0e1020)}
+.plate{padding:8px 20px;border-radius:12px;background:rgba(14,16,32,.85);color:#fff;border:1px solid #5ef2ff;
+  font-size:1.25rem;font-weight:700;max-width:88vw;overflow-wrap:anywhere;text-align:center;text-shadow:none}
+#stars{font-size:3rem;letter-spacing:8px;color:#ffd34d;line-height:1}
 </style>
 </head>
 <body>
@@ -88,6 +90,7 @@ body.light #flag{filter:drop-shadow(0 0 3px #0e1020)}
 </div>
 
 <div id="ready" class="ov ghost hide">
+  <div class="plate" id="lname"></div>
   <h2 data-i18n="ready"></h2>
   <div id="info" style="opacity:.8"></div>
   <div id="autoTxt" style="opacity:.8" data-i18n="autoTxt"></div>
@@ -96,7 +99,9 @@ body.light #flag{filter:drop-shadow(0 0 3px #0e1020)}
 </div>
 
 <div id="end" class="ov hide">
+  <div class="plate" id="ename"></div>
   <h2 id="etitle"></h2>
+  <div id="stars" class="hide"></div>
   <div id="etext"></div>
   <button class="go hide" id="cont" data-i18n="cont"></button>
   <button class="go" id="retry" data-i18n="retry"></button>
@@ -496,7 +501,7 @@ const inside=(j,x,y)=>{const a=L.P[j],b=L.P[j+1],h=L.w/2;
   return x>=Math.min(a.x,b.x)-h&&x<=Math.max(a.x,b.x)+h&&y>=Math.min(a.y,b.y)-h&&y<=Math.max(a.y,b.y)+h;};
 
 /* ---------- стан гри ---------- */
-let cpSave=-1;
+let cpSave=-1,cpUses=0;                        // рестарти з чекпойнтів у поточному проходженні
 // світлий фон рівня -> темні написи та прогрес-бар (поріг яскравості за WCAG)
 function theme(bg){
   if(bg===theme.last)return;theme.last=bg;
@@ -507,6 +512,8 @@ function theme(bg){
 function markCp(){document.querySelectorAll('.tk').forEach((e,i)=>e.classList.toggle('ok',i<g.cpn));}
 function reset(ci){
   if(typeof ci!=='number')ci=-1;
+  cpUses=ci<0?0:cpUses+1;                      // старт спочатку = нова спроба
+  $('#lname').textContent=$('#ename').textContent=song.title;
   L=build(song.beats,song.dur,opt.w,song.manual);
   g={T:-LEAD,t0:0,hold:false,cpn:0,x:0,y:0,d:0,trail:[{x:0,y:0}],k:0,nt:1,cx:0,cy:0,ox:0,oy:0,lt:0,started:false,last:0};
   if(ci>=0){                                   // продовження з чекпойнта
@@ -539,6 +546,9 @@ function finish(win){
   $('#etitle').textContent=win?t('finish'):t('miss');
   $('#etext').textContent=win?t('cleared'):t('left')+' · '+t('done')+' '+pct+'%';
   cpSave=win?-1:g.cpn-1;
+  const stars=cpUses===0?3:cpUses<=3?2:1,box=$('#stars');
+  box.classList.toggle('hide',!win||opt.auto);
+  box.textContent='★'.repeat(stars)+'☆'.repeat(3-stars);box.setAttribute('aria-label',stars+'/3');
   $('#cont').classList.toggle('hide',cpSave<0);$('#retry').classList.toggle('go',cpSave<0);
   $('#end').classList.remove('hide');
 }
@@ -567,7 +577,7 @@ $('#play').onclick=async()=>{
     msg.textContent=t('loading');
     const {url,buf,level,colors}=await loadSong();
     const beats=level||await analyze(buf,p=>msg.textContent=t('analysis')+Math.round(p*100)+'%',opt.gap);
-    audio.src=url;song={beats,dur:buf.duration,manual:!!level,colors:readColors(colors),buf};
+    audio.src=url;song={title:custom?custom.name.replace(/\.[^.]+$/,''):songs[sel.value]?.title||'',beats,dur:buf.duration,manual:!!level,colors:readColors(colors),buf};
     msg.textContent='';$('#menu').classList.add('hide');reset();
   }catch(e){msg.textContent=e.message||t('errGen');st='menu';}
   $('#play').disabled=false;
