@@ -231,8 +231,17 @@ function readColors(c){                         // відсутні або не�
       angle:Number.isFinite(s.angle)?Math.min(360,Math.max(0,s.angle)):45,
       alts:list(s.alts,x=>hex(x?.c)&&x.len>0,[{c:'#ef4444',len:32},{c:'#22c55e',len:32}]).map(x=>({c:x.c,len:Math.min(500,+x.len)})),
       mode:s.mode==='cycle'?'cycle':'move',
+      eq:k==='bg'&&!!s.eq,eqMode:s.eqMode==='pulse'?'pulse':'bars',
+      // м'які значення за замовчуванням; мінімум 350 мс = менше 3 спалахів за секунду
+      eqPower:s.eqPower>=0?Math.min(100,+s.eqPower):30,
+      eqFade:s.eqFade>0?Math.min(2000,Math.max(200,+s.eqFade)):600,
+      eqGap:s.eqGap>0?Math.min(3000,Math.max(350,+s.eqGap)):700,
       time:s.time>0?Math.min(60,Math.max(1,+s.time)):8};
   }
+  const t=c?.tap||{},within=(v,a,b,d)=>v>=0?Math.min(b,Math.max(a,+v)):d;
+  r.tap={on:!!t.on,mode:['color','bars'].includes(t.mode)?t.mode:'pulse',colors:[...list(t.colors,hex,['#7e22ce','#0369a1'])],
+    power:within(t.power,0,100,30),fade:within(t.fade,200,2000,600),gap:within(t.gap,350,3000,350)};
+  r.tilt=Number.isFinite(c?.tilt)?Math.min(180,Math.max(-180,c.tilt)):0;  // стартовий нахил камери
   return r;
 }
 function mix(a,b,f){return'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-f)+parseInt(b.slice(i,i+2),16)*f).toString(16).padStart(2,'0')).join('');}
@@ -273,23 +282,99 @@ function gradImage(key,W,H,L,w,type,deg,ph,loop){ // малюємо в 1/4 ро�
   x.fillStyle=g;x.fillRect(0,0,cn.width,cn.height);
   return cn;
 }
-const phase=s=>performance.now()/1000/s.time%1;
+const phase=s=>s.eq?beatStep(s).phase:performance.now()/1000/s.time%1;
 function cycleColor(s,t){
   const S=stopsOf(s.colors,s.w,0,true),j=Math.max(1,S.findIndex(x=>x[0]>=t)),a=S[j-1],b=S[j];
   return mix(a[1],b[1],(t-a[0])/(b[0]-a[0]||1));
 }
 function paintOf(s,key){                        // колір або прив'язаний до екрана градієнт
   if(!s.grad)return s.color;
-  if(s.dyn&&s.mode==='cycle')return cycleColor(s,phase(s));
+  if(s.dyn&&s.mode==='cycle')return s.eq?beatStep(s).color:cycleColor(s,phase(s));
   const W=ctx.canvas.width,H=ctx.canvas.height;
   const img=gradImage(key,W,H,s.colors,s.w,s.type,s.angle,s.dyn?phase(s):0,s.dyn);
   const p=img.pat||(img.pat=ctx.createPattern(img,'no-repeat'));
   p.setTransform(ctx.getTransform().inverse().scale(W/img.width,H/img.height));
   return p;
 }
+// еквалайзер: усе рахується з самої пісні (біти та спектр на момент T), а не з таймера
+const LEVELS=new Array(32).fill(0),PEAKS=new Array(32).fill(0),BEAT={n:0,age:9,prev:9},BEATS=new WeakMap();
+const HANN=Array.from({length:1024},(_,n)=>.5-.5*Math.cos(2*Math.PI*n/1023));
+function beatsOf(buf){                          // удари баса: різкі зростання гучності нижче ~150 Гц
+  if(BEATS.has(buf))return BEATS.get(buf);
+  const d=buf.getChannelData(0),sr=buf.sampleRate,k=1-Math.exp(-2*Math.PI*150/sr),E=[];
+  let low=0;
+  for(let i=0;i+1024<=d.length;i+=1024){
+    let e=0;for(let n=0;n<1024;n++){low+=k*(d[i+n]-low);e+=low*low;}
+    E.push(Math.sqrt(e/1024));
+  }
+  const F=E.map((e,i)=>Math.max(0,e-(E[i-1]||0))),min=F.reduce((a,v)=>Math.max(a,v),0)*.08,out=[];
+  F.forEach((f,i)=>{
+    if(f<=min||f<F[i-1]||f<F[i+1])return;
+    const near=F.slice(Math.max(0,i-40),i+40),t=i*1024/sr;
+    if(f>1.8*near.reduce((a,v)=>a+v,0)/near.length&&(!out.length||t-out[out.length-1]>.25))out.push(t);
+  });
+  BEATS.set(buf,out);return out;
+}
+function updateEq(buf,T,gap){
+  const on=buf&&T>=0&&T<buf.duration,d=on?buf.getChannelData(0):null,start=on?Math.floor(T*buf.sampleRate):0;
+  let last=-9;                                 // беремо лише удари, не частіші за gap
+  const beats=(on?beatsOf(buf):[]).filter(t=>t-last>=gap/1000&&((last=t),true));
+  let lo=0,hi=beats.length;while(lo<hi){const m=lo+hi>>1;beats[m]<=T?lo=m+1:hi=m;}
+  BEAT.n=lo;BEAT.age=lo?T-beats[lo-1]:9;BEAT.prev=lo>1?T-beats[lo-2]:9;
+  for(let i=0;i<32;i++){
+    let v=0;
+    if(d){
+      const c=2*Math.cos(2*Math.PI*50*Math.pow(160,i/31)/buf.sampleRate);let a=0,b=0;
+      for(let n=0;n<1024;n++){const y=(d[start+n]||0)*HANN[n]+c*a-b;b=a;a=y;}
+      const mag=Math.sqrt(Math.max(0,a*a+b*b-c*a*b))*4/1024;
+      PEAKS[i]=Math.max(mag,PEAKS[i]*.995,.01);  // кожна смуга — відносно свого недавнього піку
+      v=(mag/PEAKS[i])**1.5;
+    }
+    LEVELS[i]=Math.max(v,LEVELS[i]*.8);
+  }
+}
+function beatStep(s){                           // крок кольору/градієнта на кожен удар
+  const n=s.colors.length,c=Math.max(BEAT.n,1),x=Math.min(1,BEAT.age*1000/Math.min(s.eqFade,s.eqGap)),p=x*x*(3-2*x);
+  return{color:mix(s.colors[(c-1)%n],s.colors[c%n],p),phase:(c-1+p)/n%1};
+}
+function drawEq(s,W,H){
+  ctx.fillStyle=s.color;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=paintOf(s,'bg');
+  const fall=a=>Math.exp(-Math.max(0,a-.15)*3000/s.eqFade);
+  const hit=Math.max(BEAT.age<.15?BEAT.age/.15:fall(BEAT.age),BEAT.prev<9?fall(BEAT.prev):0); // плавний наріст і згасання
+  if(s.eqMode==='bars'){
+    ctx.beginPath();
+    LEVELS.forEach((v,i)=>{const h=v*H*.6*(.7+.3*hit);ctx.rect(i*W/32+1,H-h,W/32-2,h);});
+    ctx.fill();
+  }else{                                        // спалах градієнта/кольору на кожен удар
+    ctx.globalAlpha=s.eqPower/100*hit;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
+  }
+}
+// фоновий ефект на кожен тап (замість бітів пісні — ваші точки)
+function drawTapFx(s,taps,T){
+  if(!s.on)return;
+  let last=-9,n=0,at=-9,before=-9;
+  for(const t of taps){if(t>T)break;if(t-last>=s.gap/1000){last=t;before=at;at=t;n++;}}
+  if(!n)return;
+  const W=ctx.canvas.width,H=ctx.canvas.height,age=T-at,len=s.colors.length,a=s.power/100;
+  const x=Math.min(1,age*1000/Math.min(s.fade,s.gap)),p=x*x*(3-2*x);
+  const fall=v=>Math.exp(-Math.max(0,v-.15)*3000/s.fade);
+  const hit=Math.max(age<.15?age/.15:fall(age),n>1?fall(T-before):0);
+  const now=s.colors[(n-1)%len],prev=s.colors[(n+len-2)%len];
+  ctx.fillStyle=mix(prev,now,s.mode==='color'?p:Math.min(1,age/.15));
+  ctx.globalAlpha=s.mode==='color'?a:a*hit;
+  if(s.mode==='bars'){
+    ctx.beginPath();
+    for(let i=0;i<32;i++){const h=H*.6*(.3+.7*Math.abs(Math.sin(i*12.9+n*78.2)));ctx.rect(i*W/32+1,H-h*hit,W/32-2,h*hit);}
+    ctx.globalAlpha=a;ctx.fill();
+  }else ctx.fillRect(0,0,W,H);
+  ctx.globalAlpha=1;
+}
 // малює фон і повертає його усереднений колір (для контрасту написів)
 function paintBg(C,W,H){
-  const s=C.bg;ctx.fillStyle=paintOf(s,'bg');ctx.fillRect(0,0,W,H);
+  const s=C.bg;
+  if(s.grad&&s.eq){drawEq(s,W,H);return s.color;}
+  ctx.fillStyle=paintOf(s,'bg');ctx.fillRect(0,0,W,H);
   if(!s.grad)return s.color;
   if(s.dyn&&s.mode==='cycle')return cycleColor(s,phase(s));
   let sum=0;return s.colors.reduce((a,c,i)=>{sum+=s.w[i];return mix(a,c,s.w[i]/sum);},s.colors[0]);
@@ -316,13 +401,14 @@ function readFx(f){                             // перевірка ефект
   return Object.keys(o).length?o:null;
 }
 function blend(s,c,p){                          // плавний перехід елемента до нового кольору
+  if(s.eq&&s.grad)return{...s,colors:s.colors.map(a=>mix(a,c,Math.min(1,p)))};
   if(p>=1)return{...s,color:c,grad:false,alt:false};
   return{...s,color:mix(s.color,c,p),colors:s.colors.map(a=>mix(a,c,p)),alts:s.alts.map(a=>({c:mix(a.c,c,p),len:a.len}))};
 }
 // стан ефектів на момент T (залежить лише від часу, тому працює після перемотки та чекпоінтів)
 function fxAt(list,T,base){
   const F={C:{...base},flash:null,alpha:0,shake:0};
-  let from=0,to=0,t0=-1e9,dur=1,ease='linear';
+  let from=base.tilt||0,to=from,t0=-1e9,dur=1,ease='linear';
   const fades={},faded=(k,x)=>{const a=fades[k];return blend(a.from,a.to,a.dur?EASE[a.ease](Math.min(1,Math.max(0,(x-a.t)/a.dur))):1);};
   const angle=x=>from+(to-from)*EASE[ease](Math.min(1,Math.max(0,(x-t0)/dur)));
   for(const{t,fx}of list){
@@ -477,7 +563,7 @@ $('#play').onclick=async()=>{
     msg.textContent=t('loading');
     const {url,buf,level,colors}=await loadSong();
     const beats=level||await analyze(buf,p=>msg.textContent=t('analysis')+Math.round(p*100)+'%',opt.gap);
-    audio.src=url;song={beats,dur:buf.duration,manual:!!level,colors:readColors(colors)};
+    audio.src=url;song={beats,dur:buf.duration,manual:!!level,colors:readColors(colors),buf};
     msg.textContent='';$('#menu').classList.add('hide');reset();
   }catch(e){msg.textContent=e.message||t('errGen');st='menu';}
   $('#play').disabled=false;
@@ -510,7 +596,8 @@ function update(now){
 
 function draw(){
   const F=fxAt(g?FXL:[],g?g.T:0,song?.colors||DEF),C=F.C;
-  ctx.setTransform(1,0,0,1,0,0);theme(paintBg(C,cv.width,cv.height));drawFlash(F);
+  if(C.bg.eq)updateEq(song?.buf,g?g.T:-1,C.bg.eqGap);
+  ctx.setTransform(1,0,0,1,0,0);theme(paintBg(C,cv.width,cv.height));drawTapFx(C.tap,song?.beats||[],g?g.T:-9);drawFlash(F);
   if(!L||!g)return;
   // плавна камера: експоненційне наздоганяння голови + згасання візуального зсуву
   const nw=performance.now(),fd=Math.min(.1,g.lt?(nw-g.lt)/1000:0);g.lt=nw;
