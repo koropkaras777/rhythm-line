@@ -47,7 +47,6 @@ body.light .tk.ok{background:#047857}
 body.light #flag{filter:drop-shadow(0 0 3px #0e1020)}
 .plate{padding:8px 20px;border-radius:12px;background:rgba(14,16,32,.85);color:#fff;border:1px solid #5ef2ff;
   font-size:1.25rem;font-weight:700;max-width:88vw;overflow-wrap:anywhere;text-align:center;text-shadow:none}
-#stars{font-size:3rem;letter-spacing:8px;color:#ffd34d;line-height:1}
 .top{justify-content:flex-start;overflow-y:auto}
 .col{display:flex;flex-direction:column;gap:12px;align-items:center;width:100%}
 .big{font-size:1.4rem;padding:16px 40px;min-width:min(80vw,320px)}
@@ -64,6 +63,24 @@ button:disabled{opacity:.45;cursor:default}
 .rd{width:48px;height:48px;border-radius:50%;padding:0;background:#5ef2ff;color:#0e1020;border-color:#5ef2ff;font-size:1.2rem}
 #hintBtn{pointer-events:auto;font-size:.95rem;padding:7px 14px;margin-bottom:6px}
 #lang{z-index:5}
+/* старт рівня: розташування як у Dancing Line, вигляд — рідний для гри */
+#ready .plate{position:absolute;top:46px;left:50%;transform:translateX(-50%);font-size:1.1rem;padding:6px 16px}
+#ready button{pointer-events:auto}
+.fin{position:absolute;bottom:8vh;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.95rem}
+.fin b{font-size:2.8rem;line-height:1;animation:bob 1.4s ease-in-out infinite;filter:drop-shadow(0 2px 4px #0008)}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.side{position:absolute;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+/* завершення рівня */
+#end{gap:10px}
+#ename{font-size:clamp(1.4rem,5vw,2rem);font-weight:700;max-width:90vw;overflow-wrap:anywhere}
+#crowns{display:flex;gap:8px;font-size:3rem;line-height:1}
+#crowns i{font-style:normal;color:#6b7199}#crowns i.on{color:#ffd34d}
+#epct{font-size:1.2rem;opacity:.85}
+#ebar{width:min(72vw,440px);height:10px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden}
+#efill{display:block;height:100%;background:linear-gradient(90deg,#5ef2ff,#ffd34d)}
+#etag{font-weight:700;color:#aab0d0}#etag.win{color:#ffd34d}
+#ebtns{position:absolute;bottom:calc(6vh + env(safe-area-inset-bottom,0px));left:0;right:0;display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;padding:0 12px}
+#ebtns button{margin:0}
 </style>
 </head>
 <body>
@@ -123,22 +140,25 @@ button:disabled{opacity:.45;cursor:default}
 
 <div id="ready" class="ov ghost hide">
   <div class="plate" id="lname"></div>
-  <h2 data-i18n="ready"></h2>
-  <button id="hintBtn"></button>
-  <div id="info" style="opacity:.8"></div>
-  <div id="autoTxt" style="opacity:.8" data-i18n="autoTxt"></div>
-  <div id="hintTxt" style="opacity:.8" data-i18n="hintTxt"></div>
-  <div data-i18n="start"></div>
+  <div class="fin" id="fin">
+    <div class="ring"><i></i><i></i><b>👆</b></div>
+    <span data-i18n="tap"></span>
+  </div>
+  <div id="autoTxt" style="position:absolute;bottom:8vh" data-i18n="autoTxt"></div>
+  <div class="side"><button id="hintBtn"></button><button id="rdBack"></button></div>
 </div>
 
 <div id="end" class="ov hide">
-  <div class="plate" id="ename"></div>
-  <h2 id="etitle"></h2>
-  <div id="stars" class="hide"></div>
-  <div id="etext"></div>
-  <button class="go hide" id="cont" data-i18n="cont"></button>
-  <button class="go" id="retry" data-i18n="retry"></button>
-  <button id="tomenu" data-i18n="menu"></button>
+  <div id="ename"></div>
+  <div id="crowns"></div>
+  <div id="epct"></div>
+  <div id="ebar"><i id="efill"></i></div>
+  <div id="etag"></div>
+  <div id="ebtns">
+    <button id="tomenu"></button>
+    <button id="cont" class="go hide"></button>
+    <button id="retry"></button>
+  </div>
 </div>
 
 <script>
@@ -167,8 +187,8 @@ sync();
 
 /* ---------- мови ---------- */
 const I18N={
- uk:{campaign:'Кампанія',free:'Вільна гра',back:'← Назад',soon:'Скоро',packDef:'Пак',diff:'Складність',hints:'Підказки',auto:'Автоматична гра',autoTxt:'Автогра: лінія пройде рівень сама — просто дивіться й слухайте',easy:'Легко',medium:'Середньо',hard:'Складно',on:'Увімк.',off:'Вимк.',custom:'Кастомні налаштування',width:'Товщина доріжки',wide:'Широка',mid:'Середня',narrow:'Вузька',speed:'Швидкість мелодії',orig:'Оригінал',gap:'Мін. відстань між поворотами (менше = більше поворотів)',song:'Мелодія',own:'📂 Власна мелодія',play:'Грати',ready:'Готово!',turns:'Поворотів на рівні: ',hintTxt:'Жовта точка — лише підказка, де тапати. Лінія повертає там, де ви натиснули',start:'Натисніть <b>пробіл</b>, <b>ЛКМ</b> або торкніться екрана, щоб почати',finish:'🏁 Фініш!',cleared:'Рівень пройдено!',miss:'Промах',left:'Лінія виїхала за доріжку',done:'пройдено',retry:'Ще раз',cont:'Продовжити з чекпойнта',menu:'Меню',loading:'Завантаження мелодії…',analysis:'Аналіз ритму… ',errPick:'Оберіть мелодію або завантажте власну.',errLoad:'Не вдалося завантажити файл мелодії.',errDecode:'Не вдалося розпізнати аудіо.',errGen:'Помилка',empty:'— тека music/ порожня —'},
- en:{campaign:'Campaign',free:'Free play',back:'← Back',soon:'Coming soon',packDef:'Pack',diff:'Difficulty',hints:'Hints',auto:'Autoplay',autoTxt:'Autoplay: the line plays the level by itself — just watch and listen',easy:'Easy',medium:'Medium',hard:'Hard',on:'On',off:'Off',custom:'Custom settings',width:'Track width',wide:'Wide',mid:'Medium',narrow:'Narrow',speed:'Song speed',orig:'Original',gap:'Min. gap between turns (smaller = more turns)',song:'Song',own:'📂 Your own song',play:'Play',ready:'Ready!',turns:'Turns in level: ',hintTxt:'The yellow dot is only a hint of where to tap. The line turns where you tap',start:'Press <b>Space</b>, <b>left click</b> or tap the screen to start',finish:'🏁 Finish!',cleared:'Level complete!',miss:'Missed',left:'The line left the track',done:'progress',retry:'Retry',cont:'Continue from checkpoint',menu:'Menu',loading:'Loading song…',analysis:'Analyzing rhythm… ',errPick:'Pick a song or upload your own.',errLoad:'Could not load the song file.',errDecode:'Could not decode the audio.',errGen:'Error',empty:'— music/ folder is empty —'}
+ uk:{tap:'Тапніть, щоб почати',perfect:'Ідеально',great:'Чудово',ok:'Пройдено',campaign:'Кампанія',free:'Вільна гра',back:'← Назад',soon:'Скоро',packDef:'Пак',diff:'Складність',hints:'Підказки',auto:'Автоматична гра',autoTxt:'Автогра: лінія пройде рівень сама — просто дивіться й слухайте',easy:'Легко',medium:'Середньо',hard:'Складно',on:'Увімк.',off:'Вимк.',custom:'Кастомні налаштування',width:'Товщина доріжки',wide:'Широка',mid:'Середня',narrow:'Вузька',speed:'Швидкість мелодії',orig:'Оригінал',gap:'Мін. відстань між поворотами (менше = більше поворотів)',song:'Мелодія',own:'📂 Власна мелодія',play:'Грати',ready:'Готово!',turns:'Поворотів на рівні: ',hintTxt:'Жовта точка — лише підказка, де тапати. Лінія повертає там, де ви натиснули',start:'Натисніть <b>пробіл</b>, <b>ЛКМ</b> або торкніться екрана, щоб почати',finish:'🏁 Фініш!',cleared:'Рівень пройдено!',miss:'Промах',left:'Лінія виїхала за доріжку',done:'пройдено',retry:'Ще раз',cont:'Продовжити з чекпойнта',menu:'Меню',loading:'Завантаження мелодії…',analysis:'Аналіз ритму… ',errPick:'Оберіть мелодію або завантажте власну.',errLoad:'Не вдалося завантажити файл мелодії.',errDecode:'Не вдалося розпізнати аудіо.',errGen:'Помилка',empty:'— тека music/ порожня —'},
+ en:{tap:'Tap to start',perfect:'Perfect',great:'Great',ok:'Cleared',campaign:'Campaign',free:'Free play',back:'← Back',soon:'Coming soon',packDef:'Pack',diff:'Difficulty',hints:'Hints',auto:'Autoplay',autoTxt:'Autoplay: the line plays the level by itself — just watch and listen',easy:'Easy',medium:'Medium',hard:'Hard',on:'On',off:'Off',custom:'Custom settings',width:'Track width',wide:'Wide',mid:'Medium',narrow:'Narrow',speed:'Song speed',orig:'Original',gap:'Min. gap between turns (smaller = more turns)',song:'Song',own:'📂 Your own song',play:'Play',ready:'Ready!',turns:'Turns in level: ',hintTxt:'The yellow dot is only a hint of where to tap. The line turns where you tap',start:'Press <b>Space</b>, <b>left click</b> or tap the screen to start',finish:'🏁 Finish!',cleared:'Level complete!',miss:'Missed',left:'The line left the track',done:'progress',retry:'Retry',cont:'Continue from checkpoint',menu:'Menu',loading:'Loading song…',analysis:'Analyzing rhythm… ',errPick:'Pick a song or upload your own.',errLoad:'Could not load the song file.',errDecode:'Could not decode the audio.',errGen:'Error',empty:'— music/ folder is empty —'}
 };
 let lang=(navigator.language||'').slice(0,2)==='uk'?'uk':'en';
 try{const sv=localStorage.getItem('rl-lang');if(sv&&I18N[sv])lang=sv;}catch(e){}
@@ -549,9 +569,8 @@ function theme(bg){
 }
 function markCp(){document.querySelectorAll('.tk').forEach((e,i)=>e.classList.toggle('ok',i<g.cpn));}
 function updateHintBtn(){
-  const b=$('#hintBtn');b.classList.toggle('hide',!!opt.auto);
-  b.textContent=t('hints')+': '+t(opt.hints?'on':'off');
-  $('#hintTxt').style.display=opt.hints&&!opt.auto?'':'none';
+  const b=$('#hintBtn');b.classList.toggle('hide',!!opt.auto);b.classList.toggle('on',!!opt.hints);
+  b.textContent='💡 '+t('hints')+': '+t(opt.hints?'on':'off');$('#rdBack').textContent='← '+t('menu');
 }
 $('#hintBtn').onclick=()=>{opt.hints=opt.hints?0:1;try{localStorage.setItem('rl-hints',opt.hints);}catch(e){}updateHintBtn();};
 function reset(ci){
@@ -575,7 +594,7 @@ function reset(ci){
   theme((song?.colors||DEF).bg.color);
   $('#bar').classList.remove('hide');$('#end').classList.add('hide');$('#ready').classList.remove('hide');
   updateHintBtn();$('#autoTxt').style.display=opt.auto?'':'none';
-  $('#info').textContent=t('turns')+(L.n-1);
+  $('#fin').classList.toggle('hide',!!opt.auto);
   st='ready';
 }
 function togglePause(){
@@ -584,17 +603,21 @@ function togglePause(){
   if(g.started){if(g.paused)audio.pause();else audio.play().catch(()=>{});}
 }
 function startPlay(){st='play';g.last=performance.now();$('#ready').classList.add('hide');}
+const STAR=i=>'<i class="'+i+'">★</i>';
 function finish(win){
   st=win?'win':'dead';audio.pause();endAt=Date.now();
   const pct=win?100:Math.max(0,Math.min(99,Math.floor(g.T/L.dur*100)));
-  $('#etitle').textContent=win?t('finish'):t('miss');
-  $('#etext').textContent=win?t('cleared'):t('left')+' · '+t('done')+' '+pct+'%';
   cpSave=win?-1:g.cpn-1;
-  const stars=cpUses===0?3:cpUses<=3?2:1,box=$('#stars');
-  box.classList.toggle('hide',!win||opt.auto);
-  box.textContent='★'.repeat(stars)+'☆'.repeat(3-stars);box.setAttribute('aria-label',stars+'/3');
+  const stars=cpUses===0?3:cpUses<=3?2:1,shown=win&&!opt.auto?stars:0;
+  $('#crowns').classList.toggle('hide',!!opt.auto);
+  $('#crowns').innerHTML=[1,2,3].map(i=>STAR(i<=shown?'on':'')).join('');
+  $('#epct').textContent=pct+'%';$('#efill').style.width=pct+'%';
+  $('#etag').textContent=win?t(stars===3?'perfect':stars===2?'great':'ok'):t('miss');
+  $('#etag').classList.toggle('win',win);
   if(mode==='camp'&&curEntry&&!opt.auto)saveProgress(curEntry,pct,win?stars:0);
-  $('#cont').classList.toggle('hide',cpSave<0);$('#retry').classList.toggle('go',cpSave<0);
+  const cp=cpSave>=0;                          // з чекпойнтом: головна — продовжити, поруч — спочатку
+  $('#cont').classList.toggle('hide',!cp);$('#retry').classList.toggle('go',!cp);
+  $('#cont').textContent='▶ '+t('cont');$('#retry').textContent='↻ '+t('retry');$('#tomenu').textContent='← '+t('menu');
   $('#end').classList.remove('hide');
 }
 function tap(){
@@ -615,7 +638,7 @@ addEventListener('keydown',e=>{
 $('#retry').onclick=()=>reset();$('#cont').onclick=()=>reset(cpSave);
 function toMenu(){audio.pause();st='menu';L=null;['#end','#ready','#bar','#ctl'].forEach(x=>$(x).classList.add('hide'));
   if(mode==='camp'){renderLevels();showScreen('pack');}else showScreen('menu');}
-$('#tomenu').onclick=toMenu;$('#mb').onclick=toMenu;$('#pb').onclick=togglePause;
+$('#tomenu').onclick=toMenu;$('#rdBack').onclick=toMenu;$('#mb').onclick=toMenu;$('#pb').onclick=togglePause;
 async function launch(entry,msg){
   if(st!=='menu')return;
   st='loading';
