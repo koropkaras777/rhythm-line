@@ -48,6 +48,22 @@ body.light #flag{filter:drop-shadow(0 0 3px #0e1020)}
 .plate{padding:8px 20px;border-radius:12px;background:rgba(14,16,32,.85);color:#fff;border:1px solid #5ef2ff;
   font-size:1.25rem;font-weight:700;max-width:88vw;overflow-wrap:anywhere;text-align:center;text-shadow:none}
 #stars{font-size:3rem;letter-spacing:8px;color:#ffd34d;line-height:1}
+.top{justify-content:flex-start;overflow-y:auto}
+.col{display:flex;flex-direction:column;gap:12px;align-items:center;width:100%}
+.big{font-size:1.4rem;padding:16px 40px;min-width:min(80vw,320px)}
+.back{align-self:flex-start}
+button:disabled{opacity:.45;cursor:default}
+.card{display:grid;grid-template-columns:128px 1fr;gap:12px;width:min(94vw,560px);padding:8px;text-align:left;
+  background:rgba(35,40,80,.6);border:2px solid #3a4170;border-radius:14px}
+.pv{position:static;inset:auto;width:128px;height:96px;border-radius:8px}
+.inf{display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.l1,.l2{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nm{font-size:1.1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc{opacity:.8;font-size:.9rem}.df{font-weight:700}
+.sr{margin-left:auto;font-size:1.3rem;letter-spacing:2px}.sf{color:#ffd34d;font-style:normal}.se{color:#6b7199;font-style:normal}
+.rd{width:48px;height:48px;border-radius:50%;padding:0;background:#5ef2ff;color:#0e1020;border-color:#5ef2ff;font-size:1.2rem}
+#hintBtn{pointer-events:auto;font-size:.95rem;padding:7px 14px;margin-bottom:6px}
+#lang{z-index:5}
 </style>
 </head>
 <body>
@@ -56,14 +72,30 @@ body.light #flag{filter:drop-shadow(0 0 3px #0e1020)}
 
 <div id="ctl" class="hide"><button id="pb">⏸</button><button id="mb">✕</button></div>
 
-<div id="menu" class="ov">
-  <div id="lang"><button data-l="uk">UA</button><button data-l="en">EN</button></div>
+<div id="lang"><button data-l="uk">UA</button><button data-l="en">EN</button></div>
+
+<div id="home" class="ov">
+  <h1>RHYTHM LINE</h1>
+  <button class="go big" id="bCamp" data-i18n="campaign"></button>
+  <button class="big" id="bFree" data-i18n="free"></button>
+</div>
+<div id="camp" class="ov top hide">
+  <button class="back" data-back="home" data-i18n="back"></button>
+  <h2 data-i18n="campaign"></h2>
+  <div class="col" id="packs"></div>
+</div>
+<div id="pack" class="ov top hide">
+  <button class="back" data-back="camp" data-i18n="back"></button>
+  <h2 id="packName"></h2>
+  <div class="col" id="lvls"></div>
+  <div id="cmsg"></div>
+</div>
+
+<div id="menu" class="ov hide">
+  <button class="back" data-back="home" data-i18n="back"></button>
   <h1>RHYTHM LINE</h1>
   <div class="row"><label data-i18n="diff"></label>
     <div class="seg" id="sd"><button data-d="easy" data-i18n="easy"></button><button data-d="medium" data-i18n="medium"></button><button data-d="hard" data-i18n="hard"></button></div>
-  </div>
-  <div class="row"><label data-i18n="hints"></label>
-    <div class="seg" id="sh"><button data-v="1" data-i18n="on"></button><button data-v="0" data-i18n="off"></button></div>
   </div>
   <div class="row"><label data-i18n="auto"></label>
     <div class="seg" id="sa"><button data-v="1" data-i18n="on"></button><button data-v="0" data-i18n="off"></button></div>
@@ -92,6 +124,7 @@ body.light #flag{filter:drop-shadow(0 0 3px #0e1020)}
 <div id="ready" class="ov ghost hide">
   <div class="plate" id="lname"></div>
   <h2 data-i18n="ready"></h2>
+  <button id="hintBtn"></button>
   <div id="info" style="opacity:.8"></div>
   <div id="autoTxt" style="opacity:.8" data-i18n="autoTxt"></div>
   <div id="hintTxt" style="opacity:.8" data-i18n="hintTxt"></div>
@@ -110,9 +143,10 @@ body.light #flag{filter:drop-shadow(0 0 3px #0e1020)}
 
 <script>
 const $=s=>document.querySelector(s);
-const cv=$('#c'),ctx=cv.getContext('2d',{alpha:false});
+const cv=$('#c');let ctx=cv.getContext('2d',{alpha:false});
 const V=240, LEAD=1.6, DIRS=[[0,-1],[1,0]];   // швидкість (px за секунду мелодії), підводка, напрями: вгору / вправо
 const opt={w:96,rate:1,gap:.2,hints:1,auto:0};
+try{const h=localStorage.getItem('rl-hints');if(h!==null)opt.hints=+h;}catch(e){}
 const PRESETS={easy:{w:96,gap:.2},medium:{w:68,gap:.1},hard:{w:48,gap:.1}};
 let W,H,dpr,S,st='menu',L=null,song=null,g=null,custom=null,songs=[],endAt=0;
 const audio=new Audio();
@@ -122,7 +156,7 @@ function resize(){dpr=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeig
 addEventListener('resize',resize);resize();
 
 /* ---------- меню ---------- */
-const SEGS={'#sw':'w','#sr':'rate','#sg':'gap','#sh':'hints','#sa':'auto'};
+const SEGS={'#sw':'w','#sr':'rate','#sg':'gap','#sa':'auto'};
 function sync(){
   for(const id in SEGS)[...$(id).children].forEach(b=>b.classList.toggle('on',+b.dataset.v===opt[SEGS[id]]));
   [...$('#sd').children].forEach(b=>{const p=PRESETS[b.dataset.d];b.classList.toggle('on',p.w===opt.w&&p.gap===opt.gap);});
@@ -133,8 +167,8 @@ sync();
 
 /* ---------- мови ---------- */
 const I18N={
- uk:{diff:'Складність',hints:'Підказки',auto:'Автоматична гра',autoTxt:'Автогра: лінія пройде рівень сама — просто дивіться й слухайте',easy:'Легко',medium:'Середньо',hard:'Складно',on:'Увімк.',off:'Вимк.',custom:'Кастомні налаштування',width:'Товщина доріжки',wide:'Широка',mid:'Середня',narrow:'Вузька',speed:'Швидкість мелодії',orig:'Оригінал',gap:'Мін. відстань між поворотами (менше = більше поворотів)',song:'Мелодія',own:'📂 Власна мелодія',play:'Грати',ready:'Готово!',turns:'Поворотів на рівні: ',hintTxt:'Жовта точка — лише підказка, де тапати. Лінія повертає там, де ви натиснули',start:'Натисніть <b>пробіл</b>, <b>ЛКМ</b> або торкніться екрана, щоб почати',finish:'🏁 Фініш!',cleared:'Рівень пройдено!',miss:'Промах',left:'Лінія виїхала за доріжку',done:'пройдено',retry:'Ще раз',cont:'Продовжити з чекпойнта',menu:'Меню',loading:'Завантаження мелодії…',analysis:'Аналіз ритму… ',errPick:'Оберіть мелодію або завантажте власну.',errLoad:'Не вдалося завантажити файл мелодії.',errDecode:'Не вдалося розпізнати аудіо.',errGen:'Помилка',empty:'— тека music/ порожня —'},
- en:{diff:'Difficulty',hints:'Hints',auto:'Autoplay',autoTxt:'Autoplay: the line plays the level by itself — just watch and listen',easy:'Easy',medium:'Medium',hard:'Hard',on:'On',off:'Off',custom:'Custom settings',width:'Track width',wide:'Wide',mid:'Medium',narrow:'Narrow',speed:'Song speed',orig:'Original',gap:'Min. gap between turns (smaller = more turns)',song:'Song',own:'📂 Your own song',play:'Play',ready:'Ready!',turns:'Turns in level: ',hintTxt:'The yellow dot is only a hint of where to tap. The line turns where you tap',start:'Press <b>Space</b>, <b>left click</b> or tap the screen to start',finish:'🏁 Finish!',cleared:'Level complete!',miss:'Missed',left:'The line left the track',done:'progress',retry:'Retry',cont:'Continue from checkpoint',menu:'Menu',loading:'Loading song…',analysis:'Analyzing rhythm… ',errPick:'Pick a song or upload your own.',errLoad:'Could not load the song file.',errDecode:'Could not decode the audio.',errGen:'Error',empty:'— music/ folder is empty —'}
+ uk:{campaign:'Кампанія',free:'Вільна гра',back:'← Назад',soon:'Скоро',packDef:'Пак',diff:'Складність',hints:'Підказки',auto:'Автоматична гра',autoTxt:'Автогра: лінія пройде рівень сама — просто дивіться й слухайте',easy:'Легко',medium:'Середньо',hard:'Складно',on:'Увімк.',off:'Вимк.',custom:'Кастомні налаштування',width:'Товщина доріжки',wide:'Широка',mid:'Середня',narrow:'Вузька',speed:'Швидкість мелодії',orig:'Оригінал',gap:'Мін. відстань між поворотами (менше = більше поворотів)',song:'Мелодія',own:'📂 Власна мелодія',play:'Грати',ready:'Готово!',turns:'Поворотів на рівні: ',hintTxt:'Жовта точка — лише підказка, де тапати. Лінія повертає там, де ви натиснули',start:'Натисніть <b>пробіл</b>, <b>ЛКМ</b> або торкніться екрана, щоб почати',finish:'🏁 Фініш!',cleared:'Рівень пройдено!',miss:'Промах',left:'Лінія виїхала за доріжку',done:'пройдено',retry:'Ще раз',cont:'Продовжити з чекпойнта',menu:'Меню',loading:'Завантаження мелодії…',analysis:'Аналіз ритму… ',errPick:'Оберіть мелодію або завантажте власну.',errLoad:'Не вдалося завантажити файл мелодії.',errDecode:'Не вдалося розпізнати аудіо.',errGen:'Помилка',empty:'— тека music/ порожня —'},
+ en:{campaign:'Campaign',free:'Free play',back:'← Back',soon:'Coming soon',packDef:'Pack',diff:'Difficulty',hints:'Hints',auto:'Autoplay',autoTxt:'Autoplay: the line plays the level by itself — just watch and listen',easy:'Easy',medium:'Medium',hard:'Hard',on:'On',off:'Off',custom:'Custom settings',width:'Track width',wide:'Wide',mid:'Medium',narrow:'Narrow',speed:'Song speed',orig:'Original',gap:'Min. gap between turns (smaller = more turns)',song:'Song',own:'📂 Your own song',play:'Play',ready:'Ready!',turns:'Turns in level: ',hintTxt:'The yellow dot is only a hint of where to tap. The line turns where you tap',start:'Press <b>Space</b>, <b>left click</b> or tap the screen to start',finish:'🏁 Finish!',cleared:'Level complete!',miss:'Missed',left:'The line left the track',done:'progress',retry:'Retry',cont:'Continue from checkpoint',menu:'Menu',loading:'Loading song…',analysis:'Analyzing rhythm… ',errPick:'Pick a song or upload your own.',errLoad:'Could not load the song file.',errDecode:'Could not decode the audio.',errGen:'Error',empty:'— music/ folder is empty —'}
 };
 let lang=(navigator.language||'').slice(0,2)==='uk'?'uk':'en';
 try{const sv=localStorage.getItem('rl-lang');if(sv&&I18N[sv])lang=sv;}catch(e){}
@@ -144,11 +178,15 @@ function applyLang(){
   document.querySelectorAll('[data-i18n]').forEach(el=>el.innerHTML=t(el.dataset.i18n));
   [...$('#lang').children].forEach(b=>b.classList.toggle('on',b.dataset.l===lang));
 }
-$('#lang').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lang=b.dataset.l;try{localStorage.setItem('rl-lang',lang);}catch(e){}applyLang();});
+$('#lang').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lang=b.dataset.l;try{localStorage.setItem('rl-lang',lang);}catch(e){}applyLang();if(!$('#pack').classList.contains('hide')||!$('#camp').classList.contains('hide'))renderLevels(),renderPacks();});
 applyLang();
 const sel=$('#sel');
-fetch('music/list.json').then(r=>r.json()).then(l=>{
-  songs=l.map(x=>({title:(x.file||x).replace(/\.[^.]+$/,''),...(typeof x==='string'?{file:x}:x)}));
+let packs=[];
+fetch('music/list.json').then(r=>r.json()).then(raw=>{
+  const norm=x=>{const o=typeof x==='string'?{file:x}:{...x};o.title=o.title||String(o.file||'').replace(/\.[^.]+$/,'');o.difficulty=[0,1,2].includes(+o.difficulty)?+o.difficulty:1;return o;};
+  const list=Array.isArray(raw)?raw:(raw.packs||[]);       // [{name,songs:[...]}] або старий плоский список
+  packs=(list.length&&list.every(x=>x&&Array.isArray(x.songs))?list:[{name:'',songs:list}]).map(p=>({name:p.name||p.title||'',songs:p.songs.map(norm)}));
+  songs=packs.flatMap(p=>p.songs);
   songs.forEach((s,i)=>sel.add(new Option(s.title,i)));
   if(!songs.length)throw 0;
 }).catch(()=>{{const o=new Option('','');o.dataset.i18n='empty';sel.add(o);applyLang();}});
@@ -156,12 +194,12 @@ sel.onchange=()=>{custom=null;$('#file').value='';};
 $('#file').onchange=e=>{custom=e.target.files[0]||null;if(custom){sel.add(new Option('📂 '+custom.name,'c'),0);sel.value='c';}};
 
 let FXL=[];                                     // ефекти ручного рівня
-async function loadSong(){
+async function loadSong(entry){
   FXL=[];
   let ab,type='',level=null,colors=null;
-  if(custom){ab=await custom.arrayBuffer();type=custom.type;}
+  if(custom&&!entry){ab=await custom.arrayBuffer();type=custom.type;}
   else{
-    const s=songs[sel.value];if(!s)throw Error(t('errPick'));
+    const s=entry||songs[sel.value];if(!s)throw Error(t('errPick'));
     const r=await fetch('music/'+encodeURI(s.file));if(!r.ok)throw Error(t('errLoad'));
     ab=await r.arrayBuffer();
     if(s.level)try{                             // ручний рівень; якщо його немає, буде автогенерація
@@ -510,6 +548,12 @@ function theme(bg){
   document.body.style.setProperty('--halo',bg);
 }
 function markCp(){document.querySelectorAll('.tk').forEach((e,i)=>e.classList.toggle('ok',i<g.cpn));}
+function updateHintBtn(){
+  const b=$('#hintBtn');b.classList.toggle('hide',!!opt.auto);
+  b.textContent=t('hints')+': '+t(opt.hints?'on':'off');
+  $('#hintTxt').style.display=opt.hints&&!opt.auto?'':'none';
+}
+$('#hintBtn').onclick=()=>{opt.hints=opt.hints?0:1;try{localStorage.setItem('rl-hints',opt.hints);}catch(e){}updateHintBtn();};
 function reset(ci){
   if(typeof ci!=='number')ci=-1;
   cpUses=ci<0?0:cpUses+1;                      // старт спочатку = нова спроба
@@ -530,7 +574,7 @@ function reset(ci){
   $('#ctl').classList.toggle('hide',!opt.auto);$('#pb').textContent='⏸';
   theme((song?.colors||DEF).bg.color);
   $('#bar').classList.remove('hide');$('#end').classList.add('hide');$('#ready').classList.remove('hide');
-  $('#hintTxt').style.display=opt.hints&&!opt.auto?'':'none';$('#autoTxt').style.display=opt.auto?'':'none';
+  updateHintBtn();$('#autoTxt').style.display=opt.auto?'':'none';
   $('#info').textContent=t('turns')+(L.n-1);
   st='ready';
 }
@@ -549,6 +593,7 @@ function finish(win){
   const stars=cpUses===0?3:cpUses<=3?2:1,box=$('#stars');
   box.classList.toggle('hide',!win||opt.auto);
   box.textContent='★'.repeat(stars)+'☆'.repeat(3-stars);box.setAttribute('aria-label',stars+'/3');
+  if(mode==='camp'&&curEntry&&!opt.auto)saveProgress(curEntry,pct,win?stars:0);
   $('#cont').classList.toggle('hide',cpSave<0);$('#retry').classList.toggle('go',cpSave<0);
   $('#end').classList.remove('hide');
 }
@@ -568,20 +613,98 @@ addEventListener('keydown',e=>{
   if((st==='dead'||st==='win')&&Date.now()-endAt>400)reset(st==='dead'?cpSave:-1);else if(st==='play'&&opt.auto)togglePause();else tap();
 });
 $('#retry').onclick=()=>reset();$('#cont').onclick=()=>reset(cpSave);
-function toMenu(){audio.pause();st='menu';L=null;['#end','#ready','#bar','#ctl'].forEach(x=>$(x).classList.add('hide'));$('#menu').classList.remove('hide');}
+function toMenu(){audio.pause();st='menu';L=null;['#end','#ready','#bar','#ctl'].forEach(x=>$(x).classList.add('hide'));
+  if(mode==='camp'){renderLevels();showScreen('pack');}else showScreen('menu');}
 $('#tomenu').onclick=toMenu;$('#mb').onclick=toMenu;$('#pb').onclick=togglePause;
-$('#play').onclick=async()=>{
+async function launch(entry,msg){
   if(st!=='menu')return;
-  st='loading';$('#play').disabled=true;const msg=$('#st');
+  st='loading';
   try{
     msg.textContent=t('loading');
-    const {url,buf,level,colors}=await loadSong();
+    const {url,buf,level,colors}=await loadSong(entry);
     const beats=level||await analyze(buf,p=>msg.textContent=t('analysis')+Math.round(p*100)+'%',opt.gap);
-    audio.src=url;song={title:custom?custom.name.replace(/\.[^.]+$/,''):songs[sel.value]?.title||'',beats,dur:buf.duration,manual:!!level,colors:readColors(colors),buf};
-    msg.textContent='';$('#menu').classList.add('hide');reset();
+    const title=entry?entry.title:custom?custom.name.replace(/\.[^.]+$/,''):songs[sel.value]?.title||'';
+    audio.src=url;song={title,beats,dur:buf.duration,manual:!!level,colors:readColors(colors),buf};
+    msg.textContent='';showScreen(null);reset();
   }catch(e){msg.textContent=e.message||t('errGen');st='menu';}
-  $('#play').disabled=false;
+}
+$('#play').onclick=()=>{mode='free';curEntry=null;launch(null,$('#st'));};
+
+/* ---------- екрани, кампанія, прогрес ---------- */
+let mode='free',curPack=null,curEntry=null,freeOpt=null;
+function showScreen(id){['home','camp','pack','menu'].forEach(x=>$('#'+x).classList.toggle('hide',x!==id));$('#lang').classList.toggle('hide',!id);}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-back]');if(b)showScreen(b.dataset.back);});
+$('#bFree').onclick=()=>{
+  mode='free';
+  if(freeOpt){const h=opt.hints;Object.assign(opt,freeOpt,{hints:h});freeOpt=null;sync();}   // налаштування вільної гри
+  showScreen('menu');
 };
+$('#bCamp').onclick=()=>{renderPacks();showScreen('camp');};
+const levelId=s=>s.level||s.file;
+const progress=()=>{try{return JSON.parse(localStorage.getItem('rl-progress'))||{};}catch(e){return{};}};
+function saveProgress(s,pct,stars){
+  const all=progress(),r=all[levelId(s)]||{pct:0,stars:0};
+  r.pct=Math.max(r.pct,pct);r.stars=Math.max(r.stars,stars);all[levelId(s)]=r;
+  try{localStorage.setItem('rl-progress',JSON.stringify(all));}catch(e){}
+}
+function renderPacks(){
+  const box=$('#packs');box.textContent='';
+  packs.forEach(p=>{
+    const b=document.createElement('button');b.className='big';b.textContent=p.name||t('packDef');
+    b.onclick=()=>{curPack=p;$('#packName').textContent=b.textContent;renderLevels();showScreen('pack');};
+    box.append(b);
+  });
+  const soon=document.createElement('button');soon.className='big';soon.disabled=true;soon.dataset.i18n='soon';soon.textContent=t('soon');
+  box.append(soon);
+}
+function startCampaign(s){                      // у кампанії складність фіксована — середня
+  mode='camp';curEntry=s;freeOpt=freeOpt||{...opt};
+  Object.assign(opt,PRESETS.medium,{rate:1,auto:0});
+  launch(s,$('#cmsg'));
+}
+const DIFF=[['easy','#22c55e'],['medium','#eab308'],['hard','#ef4444']],PV={};
+function renderLevels(){
+  const box=$('#lvls');box.textContent='';if(!curPack)return;
+  const prog=progress();
+  curPack.songs.forEach(s=>{
+    const r=prog[levelId(s)]||{pct:0,stars:0},card=document.createElement('div');card.className='card';
+    card.innerHTML='<canvas class="pv" width="192" height="144"></canvas><div class="inf"><div class="l1"><b class="nm"></b><span class="pc"></span></div>'+
+      '<div class="l2"><span class="df"></span><span class="sr"><i class="sf"></i><i class="se"></i></span><button class="rd" aria-label="Play">▶</button></div></div>';
+    const q=x=>card.querySelector(x),[name,color]=DIFF[s.difficulty];
+    q('.nm').textContent=s.title;q('.pc').textContent=r.pct+'%';
+    q('.df').textContent=t(name);q('.df').style.color=color;
+    q('.sf').textContent='★'.repeat(r.stars);q('.se').textContent='☆'.repeat(3-r.stars);
+    q('.rd').onclick=()=>startCampaign(s);
+    box.append(card);
+    (PV[levelId(s)]||(PV[levelId(s)]=previewData(s))).then(d=>drawPreview(q('.pv'),d));
+  });
+}
+async function previewData(s){                  // шматок справжнього рівня з levels/*.json
+  if(!s.level)return null;
+  try{
+    const d=await (await fetch(encodeURI(s.level))).json(),pts=d.points;
+    if(!pts||pts.length<2)return null;
+    return{pts,colors:readColors(d.colors),fx:pts.map(q=>({t:+q.t,fx:readFx(q.fx)})).filter(q=>q.fx).sort((a,b)=>a.t-b.t)};
+  }catch(e){return null;}
+}
+function drawPreview(cv2,data){                 // без рівня-файлу малюємо зразок зі стандартними кольорами
+  const P=[{x:0,y:0}];let x=0,y=0;
+  if(data)data.pts.forEach(p=>P.push({x:p.x,y:p.y}));else for(let i=0;i<14;i++){i%2?x+=200:y-=200;P.push({x,y});}
+  const n=P.length-1,k0=Math.max(0,Math.min((Math.floor(n*.35)>>1)<<1,((n-7)>>1)<<1)),sub=P.slice(k0,k0+8); // k0 парний: перший відрізок вгору
+  const C=fxAt(data?data.fx:[],data?(data.pts[k0-1]?.t||0):0,data?data.colors:DEF).C;
+  const w=PRESETS.medium.w,cw=cv2.width,ch=cv2.height,xs=sub.map(p=>p.x),ys=sub.map(p=>p.y);
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),pad=w/2+30;
+  const sc=Math.min(cw/(x1-x0+2*pad),ch/(y1-y0+2*pad)),main=ctx;
+  ctx=cv2.getContext('2d');                     // ті самі функції малювання, що й у грі
+  try{
+    ctx.setTransform(1,0,0,1,0,0);paintBg(C,cw,ch);
+    ctx.setTransform(sc,0,0,sc,cw/2-(x0+x1)/2*sc,ch/2-(y0+y1)/2*sc);
+    drawTrack(sub,w,C);
+    const hi=Math.min(5,sub.length-1);SKIP=0;
+    ctx.lineJoin='round';trace(sub.slice(0,hi+1));strokeEl(C.line,'line',12,'round');
+    ctx.beginPath();ctx.arc(sub[hi].x,sub[hi].y,10,0,7);ctx.fillStyle='#fff';ctx.fill();
+  }finally{ctx=main;}
+}
 
 /* ---------- цикл ---------- */
 function update(now){
