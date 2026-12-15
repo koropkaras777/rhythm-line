@@ -2,6 +2,7 @@
   {
     "name": "Campaign #1",
     "songs": [
+      {"title":"Motörhead - God Was Never on Your Side","file":"Motörhead - God Was Never on Your Side.mp3","level":"levels/Motörhead - God Was Never on Your Side.json", "difficulty": 0},
       {"title":"Queen - Face It Alone","file":"Queen - Face It Alone.mp3","level":"levels/Queen - Face It Alone.json", "difficulty": 0},
       {"title":"Alan Walker - Alone","file":"Alan Walker - Alone.mp3","level":"levels/Alan Walker - Alone.json", "difficulty": 1},
       {"title":"AC-DC - Hells Bells","file":"AC-DC - Hells Bells.mp3","level":"levels/AC-DC - Hells Bells.json", "difficulty": 1},
