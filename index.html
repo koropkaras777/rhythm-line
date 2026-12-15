@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Rhythm Line</title>
+<link rel="icon" type="image/x-icon" href="/rhythm-line/images/favicon.ico">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#0e1020;color:#fff;font-family:system-ui,Segoe UI,Roboto,sans-serif;overflow:hidden;touch-action:none;user-select:none}
@@ -59,8 +60,12 @@ button:disabled{opacity:.45;cursor:default}
 .l1,.l2{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .nm{font-size:1.1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pc{opacity:.8;font-size:.9rem}.df{font-weight:700}
-.sr{margin-left:auto;font-size:1.3rem;letter-spacing:2px}.sf{color:#ffd34d;font-style:normal}.se{color:#6b7199;font-style:normal}
-.rd{width:48px;height:48px;border-radius:50%;padding:0;background:#5ef2ff;color:#0e1020;border-color:#5ef2ff;font-size:1.2rem}
+.sr{margin-left:auto}.sf{color:#ffd34d;font-style:normal}.se{color:#6b7199;font-style:normal}
+.rd{flex:none;width:48px;min-width:48px;height:48px;aspect-ratio:1;border-radius:50%;padding:0;background:#5ef2ff;color:#0e1020;border-color:#5ef2ff;font-size:1.2rem}
+.df{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.95rem}
+.sr{flex:none;white-space:nowrap;font-size:1.15rem;letter-spacing:1px}
+.pc{flex:none}
+@media(max-width:380px){.card{grid-template-columns:104px 1fr;gap:8px}.pv{width:104px;height:78px}.sr{font-size:1rem}}
 #hintBtn{pointer-events:auto;font-size:.95rem;padding:7px 14px;margin-bottom:6px}
 #lang{z-index:5}
 /* старт рівня: розташування як у Dancing Line, вигляд — рідний для гри */
