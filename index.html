@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Rhythm Line</title>
-<link rel="icon" type="image/x-icon" href="/rhythm-line/images/favicon.ico">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#0e1020;color:#fff;font-family:system-ui,Segoe UI,Roboto,sans-serif;overflow:hidden;touch-action:none;user-select:none}
@@ -26,8 +25,10 @@ select{max-width:80vw}
 details{width:min(92vw,440px);border:2px solid #3a4170;border-radius:10px;padding:8px 14px;background:rgba(35,40,80,.45)}
 summary{cursor:pointer;font-weight:600}
 .cbox{display:flex;flex-direction:column;gap:14px;padding:14px 0 6px}
-#lang{position:absolute;top:20px;right:20px;display:flex;gap:6px}
-#lang button{padding:5px 10px;font-size:.85rem}
+#lang{display:flex;gap:6px;margin-left:auto}
+#lang button{padding:9px 14px}
+.hdr{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px}
+#home .hdr{position:absolute;top:14px;left:0;right:0;padding:0 14px;width:auto}
 #ctl{position:fixed;top:4px;left:0;right:0;display:flex;justify-content:space-between;padding:0 12px;pointer-events:none}
 #ctl button{pointer-events:auto;width:40px;height:34px;padding:0;font-size:1rem;background:rgba(35,40,80,.8)}
 #bar{left:64px!important;right:64px!important}
@@ -51,7 +52,7 @@ body.light #flag{filter:drop-shadow(0 0 3px #0e1020)}
 .top{justify-content:flex-start;overflow-y:auto}
 .col{display:flex;flex-direction:column;gap:12px;align-items:center;width:100%}
 .big{font-size:1.4rem;padding:16px 40px;min-width:min(80vw,320px)}
-.back{align-self:flex-start}
+.back{flex:none}
 button:disabled{opacity:.45;cursor:default}
 .card{display:grid;grid-template-columns:128px 1fr;gap:12px;width:min(94vw,560px);padding:8px;text-align:left;
   background:rgba(35,40,80,.6);border:2px solid #3a4170;border-radius:14px}
@@ -67,7 +68,6 @@ button:disabled{opacity:.45;cursor:default}
 .pc{flex:none}
 @media(max-width:380px){.card{grid-template-columns:104px 1fr;gap:8px}.pv{width:104px;height:78px}.sr{font-size:1rem}}
 #hintBtn{pointer-events:auto;font-size:.95rem;padding:7px 14px;margin-bottom:6px}
-#lang{z-index:5}
 /* старт рівня: розташування як у Dancing Line, вигляд — рідний для гри */
 #ready .plate{position:absolute;top:46px;left:50%;transform:translateX(-50%);font-size:1.1rem;padding:6px 16px}
 #ready button{pointer-events:auto}
@@ -94,27 +94,27 @@ button:disabled{opacity:.45;cursor:default}
 
 <div id="ctl" class="hide"><button id="pb">⏸</button><button id="mb">✕</button></div>
 
-<div id="lang"><button data-l="uk">UA</button><button data-l="en">EN</button></div>
 
 <div id="home" class="ov">
+  <div class="hdr"><div id="lang"><button data-l="uk">UA</button><button data-l="en">EN</button></div></div>
   <h1>RHYTHM LINE</h1>
   <button class="go big" id="bCamp" data-i18n="campaign"></button>
   <button class="big" id="bFree" data-i18n="free"></button>
 </div>
 <div id="camp" class="ov top hide">
-  <button class="back" data-back="home" data-i18n="back"></button>
+  <div class="hdr"><button class="back" data-back="home" data-i18n="back"></button></div>
   <h2 data-i18n="campaign"></h2>
   <div class="col" id="packs"></div>
 </div>
 <div id="pack" class="ov top hide">
-  <button class="back" data-back="camp" data-i18n="back"></button>
+  <div class="hdr"><button class="back" data-back="camp" data-i18n="back"></button></div>
   <h2 id="packName"></h2>
   <div class="col" id="lvls"></div>
   <div id="cmsg"></div>
 </div>
 
 <div id="menu" class="ov hide">
-  <button class="back" data-back="home" data-i18n="back"></button>
+  <div class="hdr"><button class="back" data-back="home" data-i18n="back"></button></div>
   <h1>RHYTHM LINE</h1>
   <div class="row"><label data-i18n="diff"></label>
     <div class="seg" id="sd"><button data-d="easy" data-i18n="easy"></button><button data-d="medium" data-i18n="medium"></button><button data-d="hard" data-i18n="hard"></button></div>
@@ -310,6 +310,10 @@ function readColors(c){                         // відсутні або не�
   const t=c?.tap||{},within=(v,a,b,d)=>v>=0?Math.min(b,Math.max(a,+v)):d;
   r.tap={on:!!t.on,mode:['color','bars'].includes(t.mode)?t.mode:'pulse',colors:[...list(t.colors,hex,['#7e22ce','#0369a1'])],
     power:within(t.power,0,100,30),fade:within(t.fade,200,2000,600),gap:within(t.gap,350,3000,350)};
+  const q=c?.p3d||{};
+  r.p3d={on:!!q.on,depth:within(q.depth,0,120,30),angle:within(q.angle,0,360,80),shade:within(q.shade,0,90,45),
+    lift:within(q.lift,0,60,10),shadow:within(q.shadow,0,80,35),pitch:within(q.pitch,0,60,35)};
+  r.camDist=Number.isFinite(c?.camDist)?Math.min(300,Math.max(40,c.camDist)):100;   // стартова відстань камери, %
   r.tilt=Number.isFinite(c?.tilt)?Math.min(180,Math.max(-180,c.tilt)):0;  // стартовий нахил камери
   return r;
 }
@@ -443,13 +447,22 @@ function drawTapFx(s,taps,T){
 function paintBg(C,W,H){
   const s=C.bg;
   if(s.grad&&s.eq){drawEq(s,W,H);return s.color;}
+  if(s.grad&&!(s.dyn&&s.mode==='cycle')){       // текстуру малюємо напряму: без pattern щокадру
+    ctx.drawImage(gradImage('bg',W,H,s.colors,s.w,s.type,s.angle,s.dyn?phase(s):0,s.dyn),0,0,W,H);
+    let sum=0;return s.colors.reduce((a,c,i)=>{sum+=s.w[i];return mix(a,c,s.w[i]/sum);},s.colors[0]);
+  }
   ctx.fillStyle=paintOf(s,'bg');ctx.fillRect(0,0,W,H);
   if(!s.grad)return s.color;
   if(s.dyn&&s.mode==='cycle')return cycleColor(s,phase(s));
   let sum=0;return s.colors.reduce((a,c,i)=>{sum+=s.w[i];return mix(a,c,s.w[i]/sum);},s.colors[0]);
 }
 // краї доріжки: ліворуч і праворуч за напрямком руху
+const EDGE=new WeakMap();                       // краї рахуємо один раз для кожного шляху
 function edges(P,o){
+  let m=EDGE.get(P);if(!m)EDGE.set(P,m={});
+  return m[o]||(m[o]=edgesRaw(P,o));
+}
+function edgesRaw(P,o){
   const n=P.length-1;
   return[-1,1].map(side=>P.map((p,i)=>{
     if(!i)return{x:p.x+side*o,y:p.y+o};
@@ -465,6 +478,7 @@ function readFx(f){                             // перевірка ефект
   if(f.flash)o.flash={...readColors({bg:f.flash}).bg,dur:num(f.flash.dur,.05,10,.5)};
   if(f.shake)o.shake={power:num(f.shake.power,1,80,12),dur:num(f.shake.dur,.05,10,.4)};
   if(f.rot)o.rot={deg:num(f.rot.deg,-360,360,15),dur:num(f.rot.dur,.01,20,1),ease:EASE[f.rot.ease]?f.rot.ease:'smooth'};
+  if(f.zoom)o.zoom={dist:num(f.zoom.dist,40,300,100),dur:num(f.zoom.dur,.01,20,1),ease:EASE[f.zoom.ease]?f.zoom.ease:'smooth'};
   for(const k in BASE){const c=f.color?.[k];if(/^#[0-9a-f]{6}$/i.test(c))(o.color||(o.color={}))[k]=c;}
   if(o.color)o.fade={dur:num(f.fade?.dur,0,20,0),ease:EASE[f.fade?.ease]?f.fade.ease:'smooth'};
   return Object.keys(o).length?o:null;
@@ -479,15 +493,18 @@ function fxAt(list,T,base){
   const F={C:{...base},flash:null,alpha:0,shake:0};
   let from=base.tilt||0,to=from,t0=-1e9,dur=1,ease='linear';
   const fades={},faded=(k,x)=>{const a=fades[k];return blend(a.from,a.to,a.dur?EASE[a.ease](Math.min(1,Math.max(0,(x-a.t)/a.dur))):1);};
+  let zf=base.camDist||100,zt=zf,z0=-1e9,zd=1,ze='linear';   // відстань камери: інтерполяція в логарифмах
+  const zoomAt=x=>Math.exp(Math.log(zf)+(Math.log(zt)-Math.log(zf))*EASE[ze](Math.min(1,Math.max(0,(x-z0)/zd))));
   const angle=x=>from+(to-from)*EASE[ease](Math.min(1,Math.max(0,(x-t0)/dur)));
   for(const{t,fx}of list){
     if(t>T)break;
     if(fx.rot){from=angle(t);to=fx.rot.deg;t0=t;dur=fx.rot.dur;ease=fx.rot.ease;}
+    if(fx.zoom){zf=zoomAt(t);zt=fx.zoom.dist;z0=t;zd=fx.zoom.dur;ze=fx.zoom.ease;}
     for(const k in fx.color)fades[k]={from:fades[k]?faded(k,t):base[k],to:fx.color[k],t,...fx.fade};
     if(fx.flash&&T-t<fx.flash.dur){F.flash=fx.flash;F.alpha=1-(T-t)/fx.flash.dur;}
     if(fx.shake&&T-t<fx.shake.dur)F.shake=fx.shake.power*(1-(T-t)/fx.shake.dur);
   }
-  F.angle=angle(T)*Math.PI/180;
+  F.angle=angle(T)*Math.PI/180;F.zoom=100/zoomAt(T);
   for(const k in fades)F.C[k]=faded(k,T);
   return F;
 }
@@ -495,9 +512,10 @@ function drawFlash(F){
   if(!F.flash)return;
   ctx.globalAlpha=F.alpha;ctx.fillStyle=paintOf(F.flash,'flash');ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);ctx.globalAlpha=1;
 }
-function shakeAndRotate(F,unit){                // unit — пікселів екрана в одиниці світу
+function shakeAndRotate(F,unit,pitch=1){                // unit — пікселів екрана в одиниці світу
   const j=()=>(Math.random()*2-1)*F.shake/unit;
   if(F.shake)ctx.translate(j(),j());
+  ctx.scale(1,pitch);                           // нахил камери (псевдо-3D)
   ctx.rotate(F.angle);
 }
 let SKIP=0;                                       // довжина відсіченої частини шляху (щоб пунктир не "стрибав")
@@ -537,8 +555,38 @@ function strokeEl(s,key,width,cap){             // обводить уже по�
     ctx.lineCap=cap;ctx.strokeStyle=paintOf(s,key);neonStroke(s);
   }
 }
+// ---- псевдо-3D: стінки доріжки, піднята лінія й тінь (усе малюється в екранних координатах) ----
+const DARK={color:'#000000',neon:false,grad:false,alt:false,dyn:false};
+function drawWalls(P,w,C,range){
+  const p=C.p3d;if(!p.on||p.depth<=0)return;
+  const m=ctx.getTransform(),a=p.angle*Math.PI/180,k=p.depth*Math.hypot(m.a,m.b),vx=Math.cos(a)*k,vy=Math.sin(a)*k;
+  const[L,R]=edges(P,w/2),c1=mix(C.track.color,'#000000',p.shade/100),c2=mix(C.track.color,'#000000',p.shade/130);
+  const tp=q=>({x:m.a*q.x+m.c*q.y+m.e,y:m.b*q.x+m.d*q.y+m.f});
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.lineWidth=1;
+  const face=(p0,p1,nx,ny,col)=>{                // малюємо лише грані, повернуті в бік «вниз»
+    if((m.a*nx+m.c*ny)*vx+(m.b*nx+m.d*ny)*vy<=0)return;
+    const A=tp(p0),B=tp(p1);
+    ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.lineTo(B.x+vx,B.y+vy);ctx.lineTo(A.x+vx,A.y+vy);ctx.closePath();
+    ctx.fillStyle=ctx.strokeStyle=col;ctx.fill();ctx.stroke();
+  };
+  for(let i=range[0];i<range[1]-1;i++){
+    const up=i%2===0;                            // парні відрізки йдуть вгору, непарні — вправо
+    face(L[i],L[i+1],up?-1:0,up?0:-1,up?c1:c2);
+    face(R[i],R[i+1],up?1:0,up?0:1,up?c1:c2);
+  }
+  if(range[0]===0)face(L[0],R[0],0,1,c2);
+  ctx.restore();
+}
+function lifted(C,draw){                         // draw(true) — тінь на доріжці, draw(false) — сама лінія над нею
+  const p=C.p3d;
+  if(!p.on||!p.lift){draw(false);return;}
+  const m=ctx.getTransform(),a=p.angle*Math.PI/180,k=p.lift*Math.hypot(m.a,m.b);
+  if(p.shadow>0){ctx.save();ctx.globalAlpha=p.shadow/100;draw(true);ctx.restore();}
+  ctx.save();ctx.setTransform(new DOMMatrix([1,0,0,1,-Math.cos(a)*k,-Math.sin(a)*k]).multiply(m));draw(false);ctx.restore();
+}
 function drawTrack(P,w,C){
   const range=visibleRange(P),[a,b]=edges(P,w/2),T=C.track;
+  drawWalls(P,w,C,range);
   trace([...a.slice(...range),...b.slice(...range).reverse()]);
   ctx.fillStyle=T.alt?T.alts[0].c:paintOf(T,'track');ctx.fill();
   ctx.lineJoin='miter';
@@ -566,8 +614,8 @@ const inside=(j,x,y)=>{const a=L.P[j],b=L.P[j+1],h=L.w/2;
 /* ---------- стан гри ---------- */
 let cpSave=-1,cpUses=0;                        // рестарти з чекпойнтів у поточному проходженні
 // світлий фон рівня -> темні написи та прогрес-бар (поріг яскравості за WCAG)
-function theme(bg){
-  if(bg===theme.last)return;theme.last=bg;
+function theme(bg){                             // не частіше ~7 разів/с, щоб не смикати стилі сторінки щокадру
+  const now=performance.now();if(now<(theme.next||0)||bg===theme.last)return;theme.next=now+150;theme.last=bg;
   const[r,g,b]=[1,3,5].map(i=>{const c=parseInt(bg.slice(i,i+2),16)/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;});
   document.body.classList.toggle('light',.2126*r+.7152*g+.0722*b>.179);
   document.body.style.setProperty('--halo',bg);
@@ -660,7 +708,7 @@ $('#play').onclick=()=>{mode='free';curEntry=null;launch(null,$('#st'));};
 
 /* ---------- екрани, кампанія, прогрес ---------- */
 let mode='free',curPack=null,curEntry=null,freeOpt=null;
-function showScreen(id){['home','camp','pack','menu'].forEach(x=>$('#'+x).classList.toggle('hide',x!==id));$('#lang').classList.toggle('hide',!id);}
+function showScreen(id){['home','camp','pack','menu'].forEach(x=>$('#'+x).classList.toggle('hide',x!==id));if(id)$('#'+id+' .hdr').append($('#lang'));}   // мова — у шапці поточного екрана, прокручується разом із ним
 document.addEventListener('click',e=>{const b=e.target.closest('[data-back]');if(b)showScreen(b.dataset.back);});
 $('#bFree').onclick=()=>{
   mode='free';
@@ -771,9 +819,11 @@ function draw(){
     sp=(g.x+g.ox-lv.x)*hd[0]+(g.y+g.oy-lv.y)*hd[1],hx=lv.x+hd[0]*sp,hy=lv.y+hd[1]*sp;
   if(!g.cinit){g.cx=hx;g.cy=hy;g.cinit=true;}
   const ck=1-Math.exp(-fd/.12);g.cx+=(hx-g.cx)*ck;g.cy+=(hy-g.cy)*ck;
-  ctx.setTransform(dpr*S,0,0,dpr*S,dpr*W/2,dpr*H*.62);
-  shakeAndRotate(F,S);ctx.translate(-g.cx,-g.cy);
-  const R=Math.max(W,H)/S,h=L.w/2,vis=[];
+  const SZ=S*F.zoom;                            // S — стандартний масштаб, F.zoom — ефект відстані
+  ctx.setTransform(dpr*SZ,0,0,dpr*SZ,dpr*W/2,dpr*H*.62);
+  const pc=C.p3d.on?Math.cos(C.p3d.pitch*Math.PI/180):1;
+  shakeAndRotate(F,SZ,pc);ctx.translate(-g.cx,-g.cy);
+  const R=Math.max(W,H)/SZ/pc,h=L.w/2,vis=[];
   for(let j=0;j<L.n;j++){const a=L.P[j],b=L.P[j+1];
     if(Math.max(a.x,b.x)+h<g.cx-R||Math.min(a.x,b.x)-h>g.cx+R||Math.max(a.y,b.y)+h<g.cy-R||Math.min(a.y,b.y)-h>g.cy+R)continue;
     vis.push([Math.min(a.x,b.x)-h,Math.min(a.y,b.y)-h,Math.abs(a.x-b.x)+L.w,Math.abs(a.y-b.y)+L.w,j]);}
@@ -806,10 +856,12 @@ function draw(){
   ctx.strokeStyle='#ffd34d';ctx.lineWidth=3;ctx.beginPath();
   dv[1]?(ctx.moveTo(e.x-h,e.y),ctx.lineTo(e.x+h,e.y)):(ctx.moveTo(e.x,e.y-h),ctx.lineTo(e.x,e.y+h));ctx.stroke();
   // лінія гравця
-  ctx.lineJoin='round';traceVisible([...g.trail,{x:hx,y:hy}]);strokeEl(C.line,'line',8,'round');
-  ctx.shadowColor=C.line.color;ctx.shadowBlur=14;
-  ctx.beginPath();ctx.arc(hx,hy,8,0,7);ctx.fillStyle='#fff';ctx.fill();
-  ctx.shadowBlur=0;
+  lifted(C,sh=>{
+    ctx.lineJoin='round';g.trail.push({x:hx,y:hy});traceVisible(g.trail);g.trail.pop();strokeEl(sh?DARK:C.line,'line',8,'round');
+    ctx.shadowColor=sh?'transparent':C.line.color;ctx.shadowBlur=sh?0:14;
+    ctx.beginPath();ctx.arc(hx,hy,8,0,7);ctx.fillStyle=sh?'#000':'#fff';ctx.fill();
+    ctx.shadowBlur=0;
+  });
   if(st==='dead'){ctx.beginPath();ctx.arc(hx,hy,26,0,7);ctx.strokeStyle='#ff4d6d';ctx.lineWidth=5;ctx.stroke();}
 }
 // Screen Wake Lock: не даємо екрану згаснути, поки йде рівень
