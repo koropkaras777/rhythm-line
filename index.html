@@ -169,7 +169,8 @@ button:disabled{opacity:.45;cursor:default}
 <script>
 const $=s=>document.querySelector(s);
 const cv=$('#c');let ctx=cv.getContext('2d',{alpha:false});
-const V=240, LEAD=1.6, DIRS=[[0,-1],[1,0]];   // швидкість (px за секунду мелодії), підводка, напрями: вгору / вправо
+const BASE_V=240,LEAD=1.6, DIRS=[[0,-1],[1,0]];
+let V=BASE_V;                                   // швидкість поточного рівня (залежить від налаштування рівня)   // швидкість (px за секунду мелодії), підводка, напрями: вгору / вправо
 const opt={w:96,rate:1,gap:.2,hints:1,auto:0};
 try{const h=localStorage.getItem('rl-hints');if(h!==null)opt.hints=+h;}catch(e){}
 const PRESETS={easy:{w:96,gap:.2},medium:{w:68,gap:.1},hard:{w:48,gap:.1}};
@@ -313,6 +314,7 @@ function readColors(c){                         // відсутні або не�
   const q=c?.p3d||{};
   r.p3d={on:!!q.on,depth:within(q.depth,0,120,30),angle:within(q.angle,0,360,80),shade:within(q.shade,0,90,45),
     lift:within(q.lift,0,60,10),shadow:within(q.shadow,0,80,35),pitch:within(q.pitch,0,60,35)};
+  r.speed=within(c?.speed,25,300,100);              // стартова швидкість лінії, % від стандартної
   r.camDist=Number.isFinite(c?.camDist)?Math.min(300,Math.max(40,c.camDist)):100;   // стартова відстань камери, %
   r.tilt=Number.isFinite(c?.tilt)?Math.min(180,Math.max(-180,c.tilt)):0;  // стартовий нахил камери
   return r;
@@ -479,6 +481,7 @@ function readFx(f){                             // перевірка ефект
   if(f.shake)o.shake={power:num(f.shake.power,1,80,12),dur:num(f.shake.dur,.05,10,.4)};
   if(f.rot)o.rot={deg:num(f.rot.deg,-360,360,15),dur:num(f.rot.dur,.01,20,1),ease:EASE[f.rot.ease]?f.rot.ease:'smooth'};
   if(f.zoom)o.zoom={dist:num(f.zoom.dist,40,300,100),dur:num(f.zoom.dur,.01,20,1),ease:EASE[f.zoom.ease]?f.zoom.ease:'smooth'};
+  if(f.pitch)o.pitch={deg:num(f.pitch.deg,0,60,35),dur:num(f.pitch.dur,.01,20,1),ease:EASE[f.pitch.ease]?f.pitch.ease:'smooth'};
   for(const k in BASE){const c=f.color?.[k];if(/^#[0-9a-f]{6}$/i.test(c))(o.color||(o.color={}))[k]=c;}
   if(o.color)o.fade={dur:num(f.fade?.dur,0,20,0),ease:EASE[f.fade?.ease]?f.fade.ease:'smooth'};
   return Object.keys(o).length?o:null;
@@ -495,16 +498,19 @@ function fxAt(list,T,base){
   const fades={},faded=(k,x)=>{const a=fades[k];return blend(a.from,a.to,a.dur?EASE[a.ease](Math.min(1,Math.max(0,(x-a.t)/a.dur))):1);};
   let zf=base.camDist||100,zt=zf,z0=-1e9,zd=1,ze='linear';   // відстань камери: інтерполяція в логарифмах
   const zoomAt=x=>Math.exp(Math.log(zf)+(Math.log(zt)-Math.log(zf))*EASE[ze](Math.min(1,Math.max(0,(x-z0)/zd))));
+  let pf=base.p3d?base.p3d.pitch:0,pt=pf,p0=-1e9,pd=1,pe='linear';   // нахил камери в режимі 3D
+  const pitchAt=x=>pf+(pt-pf)*EASE[pe](Math.min(1,Math.max(0,(x-p0)/pd)));
   const angle=x=>from+(to-from)*EASE[ease](Math.min(1,Math.max(0,(x-t0)/dur)));
   for(const{t,fx}of list){
     if(t>T)break;
     if(fx.rot){from=angle(t);to=fx.rot.deg;t0=t;dur=fx.rot.dur;ease=fx.rot.ease;}
+    if(fx.pitch){pf=pitchAt(t);pt=fx.pitch.deg;p0=t;pd=fx.pitch.dur;pe=fx.pitch.ease;}
     if(fx.zoom){zf=zoomAt(t);zt=fx.zoom.dist;z0=t;zd=fx.zoom.dur;ze=fx.zoom.ease;}
     for(const k in fx.color)fades[k]={from:fades[k]?faded(k,t):base[k],to:fx.color[k],t,...fx.fade};
     if(fx.flash&&T-t<fx.flash.dur){F.flash=fx.flash;F.alpha=1-(T-t)/fx.flash.dur;}
     if(fx.shake&&T-t<fx.shake.dur)F.shake=fx.shake.power*(1-(T-t)/fx.shake.dur);
   }
-  F.angle=angle(T)*Math.PI/180;F.zoom=100/zoomAt(T);
+  F.angle=angle(T)*Math.PI/180;F.zoom=100/zoomAt(T);F.pitch=pitchAt(T);
   for(const k in fades)F.C[k]=faded(k,T);
   return F;
 }
@@ -701,6 +707,7 @@ async function launch(entry,msg){
     const beats=level||await analyze(buf,p=>msg.textContent=t('analysis')+Math.round(p*100)+'%',opt.gap);
     const title=entry?entry.title:custom?custom.name.replace(/\.[^.]+$/,''):songs[sel.value]?.title||'';
     audio.src=url;song={title,beats,dur:buf.duration,manual:!!level,colors:readColors(colors),buf};
+    V=BASE_V*song.colors.speed/100;
     msg.textContent='';showScreen(null);reset();
   }catch(e){msg.textContent=e.message||t('errGen');st='menu';}
 }
@@ -821,7 +828,7 @@ function draw(){
   const ck=1-Math.exp(-fd/.12);g.cx+=(hx-g.cx)*ck;g.cy+=(hy-g.cy)*ck;
   const SZ=S*F.zoom;                            // S — стандартний масштаб, F.zoom — ефект відстані
   ctx.setTransform(dpr*SZ,0,0,dpr*SZ,dpr*W/2,dpr*H*.62);
-  const pc=C.p3d.on?Math.cos(C.p3d.pitch*Math.PI/180):1;
+  const pc=C.p3d.on?Math.cos(F.pitch*Math.PI/180):1;
   shakeAndRotate(F,SZ,pc);ctx.translate(-g.cx,-g.cy);
   const R=Math.max(W,H)/SZ/pc,h=L.w/2,vis=[];
   for(let j=0;j<L.n;j++){const a=L.P[j],b=L.P[j+1];
