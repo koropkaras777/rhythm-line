@@ -4,6 +4,7 @@
     "songs": [
       {"title":"Motörhead - God Was Never on Your Side","file":"Motörhead - God Was Never on Your Side.mp3","level":"levels/Motörhead - God Was Never on Your Side.json", "difficulty": 0},
       {"title":"Queen - Face It Alone","file":"Queen - Face It Alone.mp3","level":"levels/Queen - Face It Alone.json", "difficulty": 0},
+      {"title":"Helloween - Forever and One (Neverland)","file":"Helloween - Forever and One (Neverland).mp3","level":"levels/Helloween - Forever and One (Neverland).json", "difficulty": 0},
       {"title":"Evanescence - Bring Me To Life","file":"Evanescence - Bring Me To Life.mp3","level":"levels/Evanescence - Bring Me To Life.json", "difficulty": 1},
       {"title":"Alan Walker - Alone","file":"Alan Walker - Alone.mp3","level":"levels/Alan Walker - Alone.json", "difficulty": 1},
       {"title":"AC-DC - Hells Bells","file":"AC-DC - Hells Bells.mp3","level":"levels/AC-DC - Hells Bells.json", "difficulty": 1},
@@ -14,7 +15,7 @@
       {"title":"Depeche Mode - Personal Jesus","file":"Depeche Mode - Personal Jesus.mp3","level":"levels/Depeche Mode - Personal Jesus.json", "difficulty": 2},
       {"title":"Yngwie Malmsteen - Rising Force","file":"Yngwie Malmsteen - Rising Force.mp3","level":"levels/Yngwie Malmsteen - Rising Force.json", "difficulty": 2},
       {"title":"Metallica - Master Of Puppets","file":"Metallica - Master Of Puppets.mp3","level":"levels/Metallica - Master Of Puppets.json", "difficulty": 2},
-      {"title":"Doom OST - E1M1 - At Doom's Gate","file":"Doom OST - E1M1 - At Doom's Gate.mp3","level":"levels/Doom OST - E1M1 - At Doom's Gate.json", "difficulty": 3}
+      {"title":"Doom OST - E1M1 - At Doom's Gate","file":"Doom OST - E1M1 - At Doom's Gate.mp3","level":"levels/Doom OST - E1M1 - At Doom's Gate.json", "difficulty": 2}
     ]
   }
 ]
