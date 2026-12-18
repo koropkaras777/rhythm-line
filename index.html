@@ -27,8 +27,8 @@ summary{cursor:pointer;font-weight:600}
 .cbox{display:flex;flex-direction:column;gap:14px;padding:14px 0 6px}
 #lang{display:flex;gap:6px;margin-left:auto}
 #lang button{padding:9px 14px}
-.hdr{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px}
-#home .hdr{position:absolute;top:14px;left:0;right:0;padding:0 14px;width:auto}
+.hdr{position:absolute;top:20px;left:20px;right:20px;min-height:40px;display:flex;align-items:center;justify-content:space-between;gap:8px}   /* однакове місце на всіх екранах */
+#home,#camp,#pack,#menu{padding-top:74px}
 #ctl{position:fixed;top:4px;left:0;right:0;display:flex;justify-content:space-between;padding:0 12px;pointer-events:none}
 #ctl button{pointer-events:auto;width:40px;height:34px;padding:0;font-size:1rem;background:rgba(35,40,80,.8)}
 #bar{left:64px!important;right:64px!important}
@@ -117,7 +117,7 @@ button:disabled{opacity:.45;cursor:default}
   <div class="hdr"><button class="back" data-back="home" data-i18n="back"></button></div>
   <h1>RHYTHM LINE</h1>
   <div class="row"><label data-i18n="diff"></label>
-    <div class="seg" id="sd"><button data-d="easy" data-i18n="easy"></button><button data-d="medium" data-i18n="medium"></button><button data-d="hard" data-i18n="hard"></button></div>
+    <div class="seg" id="sd"><button data-d="easy" data-i18n="easy"></button><button data-d="medium" data-i18n="medium"></button><button data-d="hard" data-i18n="hard"></button><button data-d="hell" data-i18n="hell"></button></div>
   </div>
   <div class="row"><label data-i18n="auto"></label>
     <div class="seg" id="sa"><button data-v="1" data-i18n="on"></button><button data-v="0" data-i18n="off"></button></div>
@@ -173,7 +173,7 @@ const BASE_V=240,LEAD=1.6, DIRS=[[0,-1],[1,0]];
 let V=BASE_V;                                   // швидкість поточного рівня (залежить від налаштування рівня)   // швидкість (px за секунду мелодії), підводка, напрями: вгору / вправо
 const opt={w:96,rate:1,gap:.2,hints:1,auto:0};
 try{const h=localStorage.getItem('rl-hints');if(h!==null)opt.hints=+h;}catch(e){}
-const PRESETS={easy:{w:96,gap:.2},medium:{w:68,gap:.1},hard:{w:48,gap:.1}};
+const PRESETS={easy:{w:96,gap:.2},medium:{w:68,gap:.1},hard:{w:48,gap:.1},hell:{w:36,gap:.08}};
 let W,H,dpr,S,st='menu',L=null,song=null,g=null,custom=null,songs=[],endAt=0;
 const audio=new Audio();
 audio.preservesPitch=audio.mozPreservesPitch=audio.webkitPreservesPitch=true;
@@ -193,8 +193,8 @@ sync();
 
 /* ---------- мови ---------- */
 const I18N={
- uk:{tap:'Тапніть, щоб почати',perfect:'Ідеально',great:'Чудово',ok:'Пройдено',campaign:'Кампанія',free:'Вільна гра',back:'← Назад',soon:'Скоро',packDef:'Пак',diff:'Складність',hints:'Підказки',auto:'Автоматична гра',autoTxt:'Автогра: лінія пройде рівень сама — просто дивіться й слухайте',easy:'Легко',medium:'Середньо',hard:'Складно',on:'Увімк.',off:'Вимк.',custom:'Кастомні налаштування',width:'Товщина доріжки',wide:'Широка',mid:'Середня',narrow:'Вузька',speed:'Швидкість мелодії',orig:'Оригінал',gap:'Мін. відстань між поворотами (менше = більше поворотів)',song:'Мелодія',own:'📂 Власна мелодія',play:'Грати',ready:'Готово!',turns:'Поворотів на рівні: ',hintTxt:'Жовта точка — лише підказка, де тапати. Лінія повертає там, де ви натиснули',start:'Натисніть <b>пробіл</b>, <b>ЛКМ</b> або торкніться екрана, щоб почати',finish:'🏁 Фініш!',cleared:'Рівень пройдено!',miss:'Промах',left:'Лінія виїхала за доріжку',done:'пройдено',retry:'Ще раз',cont:'Продовжити з чекпойнта',menu:'Меню',loading:'Завантаження мелодії…',analysis:'Аналіз ритму… ',errPick:'Оберіть мелодію або завантажте власну.',errLoad:'Не вдалося завантажити файл мелодії.',errDecode:'Не вдалося розпізнати аудіо.',errGen:'Помилка',empty:'— тека music/ порожня —'},
- en:{tap:'Tap to start',perfect:'Perfect',great:'Great',ok:'Cleared',campaign:'Campaign',free:'Free play',back:'← Back',soon:'Coming soon',packDef:'Pack',diff:'Difficulty',hints:'Hints',auto:'Autoplay',autoTxt:'Autoplay: the line plays the level by itself — just watch and listen',easy:'Easy',medium:'Medium',hard:'Hard',on:'On',off:'Off',custom:'Custom settings',width:'Track width',wide:'Wide',mid:'Medium',narrow:'Narrow',speed:'Song speed',orig:'Original',gap:'Min. gap between turns (smaller = more turns)',song:'Song',own:'📂 Your own song',play:'Play',ready:'Ready!',turns:'Turns in level: ',hintTxt:'The yellow dot is only a hint of where to tap. The line turns where you tap',start:'Press <b>Space</b>, <b>left click</b> or tap the screen to start',finish:'🏁 Finish!',cleared:'Level complete!',miss:'Missed',left:'The line left the track',done:'progress',retry:'Retry',cont:'Continue from checkpoint',menu:'Menu',loading:'Loading song…',analysis:'Analyzing rhythm… ',errPick:'Pick a song or upload your own.',errLoad:'Could not load the song file.',errDecode:'Could not decode the audio.',errGen:'Error',empty:'— music/ folder is empty —'}
+ uk:{tap:'Тапніть, щоб почати',perfect:'Ідеально',great:'Чудово',ok:'Пройдено',campaign:'Кампанія',free:'Вільна гра',back:'← Назад',soon:'Скоро',packDef:'Пак',diff:'Складність',hints:'Підказки',auto:'Автоматична гра',autoTxt:'Автогра: лінія пройде рівень сама — просто дивіться й слухайте',easy:'Легко',medium:'Середньо',hard:'Складно',hell:'Пекельно',on:'Увімк.',off:'Вимк.',custom:'Кастомні налаштування',width:'Товщина доріжки',wide:'Широка',mid:'Середня',narrow:'Вузька',speed:'Швидкість мелодії',orig:'Оригінал',gap:'Мін. відстань між поворотами (менше = більше поворотів)',song:'Мелодія',own:'📂 Власна мелодія',play:'Грати',ready:'Готово!',turns:'Поворотів на рівні: ',hintTxt:'Жовта точка — лише підказка, де тапати. Лінія повертає там, де ви натиснули',start:'Натисніть <b>пробіл</b>, <b>ЛКМ</b> або торкніться екрана, щоб почати',finish:'🏁 Фініш!',cleared:'Рівень пройдено!',miss:'Промах',left:'Лінія виїхала за доріжку',done:'пройдено',retry:'Ще раз',cont:'Продовжити з чекпойнта',menu:'Меню',loading:'Завантаження мелодії…',analysis:'Аналіз ритму… ',errPick:'Оберіть мелодію або завантажте власну.',errLoad:'Не вдалося завантажити файл мелодії.',errDecode:'Не вдалося розпізнати аудіо.',errGen:'Помилка',empty:'— тека music/ порожня —'},
+ en:{tap:'Tap to start',perfect:'Perfect',great:'Great',ok:'Cleared',campaign:'Campaign',free:'Free play',back:'← Back',soon:'Coming soon',packDef:'Pack',diff:'Difficulty',hints:'Hints',auto:'Autoplay',autoTxt:'Autoplay: the line plays the level by itself — just watch and listen',easy:'Easy',medium:'Medium',hard:'Hard',hell:'Hell',on:'On',off:'Off',custom:'Custom settings',width:'Track width',wide:'Wide',mid:'Medium',narrow:'Narrow',speed:'Song speed',orig:'Original',gap:'Min. gap between turns (smaller = more turns)',song:'Song',own:'📂 Your own song',play:'Play',ready:'Ready!',turns:'Turns in level: ',hintTxt:'The yellow dot is only a hint of where to tap. The line turns where you tap',start:'Press <b>Space</b>, <b>left click</b> or tap the screen to start',finish:'🏁 Finish!',cleared:'Level complete!',miss:'Missed',left:'The line left the track',done:'progress',retry:'Retry',cont:'Continue from checkpoint',menu:'Menu',loading:'Loading song…',analysis:'Analyzing rhythm… ',errPick:'Pick a song or upload your own.',errLoad:'Could not load the song file.',errDecode:'Could not decode the audio.',errGen:'Error',empty:'— music/ folder is empty —'}
 };
 let lang=(navigator.language||'').slice(0,2)==='uk'?'uk':'en';
 try{const sv=localStorage.getItem('rl-lang');if(sv&&I18N[sv])lang=sv;}catch(e){}
@@ -209,7 +209,7 @@ applyLang();
 const sel=$('#sel');
 let packs=[];
 fetch('music/list.json').then(r=>r.json()).then(raw=>{
-  const norm=x=>{const o=typeof x==='string'?{file:x}:{...x};o.title=o.title||String(o.file||'').replace(/\.[^.]+$/,'');o.difficulty=[0,1,2].includes(+o.difficulty)?+o.difficulty:1;return o;};
+  const norm=x=>{const o=typeof x==='string'?{file:x}:{...x};o.title=o.title||String(o.file||'').replace(/\.[^.]+$/,'');o.difficulty=[0,1,2,3].includes(+o.difficulty)?+o.difficulty:1;return o;};
   const list=Array.isArray(raw)?raw:(raw.packs||[]);       // [{name,songs:[...]}] або старий плоский список
   packs=(list.length&&list.every(x=>x&&Array.isArray(x.songs))?list:[{name:'',songs:list}]).map(p=>({name:p.name||p.title||'',songs:p.songs.map(norm)}));
   songs=packs.flatMap(p=>p.songs);
@@ -565,35 +565,61 @@ function strokeEl(s,key,width,cap){             // обводить уже по�
 const JUMP=40;                                  // висота стрибка, коли висота продовження не змінюється
 function cleanGaps(a){
   let end=-1;
-  return(Array.isArray(a)?a:[]).map(q=>({a:+q?.a,b:+q?.b,h:+q?.h||0}))
+  return(Array.isArray(a)?a:[]).map(q=>({a:+q?.a,b:+q?.b,h:+q?.h||0,arc:+q?.arc,apex:+q?.apex,ease:q?.ease}))
     .filter(q=>Number.isFinite(q.a)&&Number.isFinite(q.b)&&q.a>=0&&q.b>q.a).sort((x,y)=>x.a-y.a)
-    .filter(q=>q.a>=end&&((end=q.b),true)).map(q=>({...q,h:Math.min(500,Math.max(-500,q.h))}));
+    .filter(q=>q.a>=end&&((end=q.b),true))
+    .map(q=>({a:q.a,b:q.b,h:Math.min(500,Math.max(-500,q.h)),
+      ...(Number.isFinite(q.arc)&&{arc:Math.min(300,Math.max(-300,q.arc))}),     // балістика: дуга, px
+      ...(q.apex>0&&{apex:Math.min(90,Math.max(10,q.apex))}),                    // момент вершини дуги, % часу
+      ...(['linear','smooth','in','out'].includes(q.ease)&&{ease:q.ease})}));    // вертикальний рух
 }
 function heightAt(gaps,x){let h=0;for(const q of gaps)if(x>=q.b)h=q.h;return h;}
 function gapZ(gaps,x){                          // z — висота лінії, zs — висота, на яку падає її тінь
   let h=0;
   for(const q of gaps){
     if(x<q.a)break;
-    if(x<q.b){
-      const p=(x-q.a)/(q.b-q.a),dz=q.h-h;
-      return{z:dz>0?h+dz*p*p*(3-2*p):dz<0?h+dz*p*p:h+JUMP*Math.sin(Math.PI*p),zs:Math.min(h,q.h)};
-    }
+    if(x<q.b)return{z:gapCurve(q,h,(x-q.a)/(q.b-q.a)),zs:Math.min(h,q.h),air:true};
     h=q.h;
   }
-  return{z:h,zs:h};
+  return{z:h,zs:h,air:false};
+}
+function posAt(P,Ts,V,x){                       // ідеальна позиція на шляху в момент x
+  let k=0;while(k<Ts.length-2&&Ts[k+1]<=x)k++;
+  const e=Math.max(0,x-Ts[k]),D=k%2?[1,0]:[0,-1];
+  return{k,x:P[k].x+D[0]*V*e,y:P[k].y+D[1]*V*e,dx:D[0],dy:D[1]};
+}
+function gapCurve(q,h0,p){                      // «балістика»: базовий рух + дуга з вершиною в заданий момент
+  const dz=q.h-h0,ease=EASE[q.ease]?q.ease:dz>0?'smooth':dz<0?'in':'linear';
+  const arc=Number.isFinite(q.arc)?q.arc:dz===0?JUMP:0,apex=(q.apex>0?q.apex:50)/100;
+  return h0+dz*EASE[ease](p)+arc*Math.sin(Math.PI*Math.pow(p,Math.log(.5)/Math.log(apex)));
+}
+function drawFlights(C,gaps,T,start,V,sh){       // слід лінії в повітрі: крива над прольотом, щоб лінія не рвалась
+  if(sh)return;                                 // під прольотом немає доріжки, тож і тіні немає
+  const m=ctx.getTransform(),sc=Math.hypot(m.a,m.b);let h=0;
+  for(const q of gaps){
+    const h0=h;h=q.h;
+    if(q.a>T||q.b<T-8)continue;
+    const s=start(q),end=Math.min(T,q.b),n=Math.max(2,Math.ceil((end-q.a)*30)),pts=[];
+    for(let i=0;i<=n;i++){
+      const x=q.a+(end-q.a)*i/n,e=x-q.a,wx=s.x+s.dx*V*e,wy=s.y+s.dy*V*e;
+      const z=sh?Math.min(h0,q.h):gapCurve(q,h0,(x-q.a)/(q.b-q.a));
+      pts.push({x:m.a*wx+m.c*wy+m.e,y:m.b*wx+m.d*wy+m.f-z*sc});
+    }
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);SKIP=0;ctx.lineJoin='round';trace(pts);
+    strokeEl(sh?DARK:C.line,'line',8*sc,'round');ctx.restore();
+  }
 }
 function sections(P,Ts,gaps,V,until=Infinity){   // шматки доріжки між обривами; P[i] відповідає часу Ts[i]
-  const D=[[0,-1],[1,0]],last=Ts.length-1,out=[];
-  const pos=x=>{let k=0;while(k<last-1&&Ts[k+1]<=x)k++;const e=Math.max(0,x-Ts[k]);return{k,x:P[k].x+D[k%2][0]*V*e,y:P[k].y+D[k%2][1]*V*e};};
-  const cut=(a,b,H)=>{
+  const last=Ts.length-1,out=[],pos=x=>posAt(P,Ts,V,x);
+  const cut=(a,b,H,gb,ga)=>{
     b=Math.min(b,until);if(b-a<.01)return;
     const s=pos(a),pts=[{x:s.x,y:s.y}];
     for(let i=s.k+1;i<P.length&&Ts[i]<b;i++)pts.push(P[i]);
-    const e=pos(b);pts.push({x:e.x,y:e.y});pts.d0=s.k%2;out.push({P:pts,H,a,b});
+    const e=pos(b);pts.push({x:e.x,y:e.y});pts.d0=s.k%2;out.push({P:pts,H,a,b,gb,ga});
   };
-  let a=Ts[0],H=0;
-  for(const q of gaps){cut(a,q.a,H);a=q.b;H=q.h;}
-  cut(a,Ts[last],H);
+  let a=Ts[0],H=0,prev=null;
+  for(const q of gaps){cut(a,q.a,H,prev,q);a=q.b;H=q.h;prev=q;}
+  cut(a,Ts[last],H,prev,null);
   return out;
 }
 function shifted(H,draw){                        // малює піднятим на висоту H
@@ -625,12 +651,12 @@ function drawWalls(P,w,C,range){
   if(range[0]===0)P.d0?face(L[0],R[0],-1,0,c1):face(L[0],R[0],0,1,c2);
   ctx.restore();
 }
-function lifted(C,draw,z=0,zs=0){               // draw(true) — тінь, draw(false) — лінія; z/zs — висота лінії й тіні
+function lifted(C,draw,z=0,zs=0,noShadow=false){   // noShadow: політ над пусткою — тіні немає               // draw(true) — тінь, draw(false) — лінія; z/zs — висота лінії й тіні
   const p=C.p3d,m=ctx.getTransform(),sc=Math.hypot(m.a,m.b),a=p.angle*Math.PI/180,lift=p.on?p.lift*sc:0;
   if(!lift&&!z&&!zs){draw(false);return;}
   const at=(dx,dy)=>ctx.setTransform(new DOMMatrix([1,0,0,1,dx,dy]).multiply(m));
   const base=p.on&&p.lift>0?p.shadow/100:0,alpha=z-zs>.5?Math.max(base,.35):base;
-  if(alpha>0){ctx.save();ctx.globalAlpha=alpha;at(0,-zs*sc);draw(true);ctx.restore();}
+  if(alpha>0&&!noShadow){ctx.save();ctx.globalAlpha=alpha;at(0,-zs*sc);draw(true);ctx.restore();}
   ctx.save();at(-Math.cos(a)*lift,-Math.sin(a)*lift-z*sc);draw(false);ctx.restore();
 }
 function drawTrack(P,w,C){
@@ -679,7 +705,7 @@ function reset(ci){
   if(typeof ci!=='number')ci=-1;
   cpUses=ci<0?0:cpUses+1;                      // старт спочатку = нова спроба
   $('#lname').textContent=$('#ename').textContent=song.title;
-  L=build(song.beats,song.dur,opt.w,song.manual);L.secs=sections(L.P,L.t,GAPS,V);
+  L=build(song.beats,song.dur,opt.w,song.manual);L.secs=sections(L.P,L.t,GAPS,V);GAPS.forEach(q=>{q.fa=q.fb=null;});
   g={T:-LEAD,t0:0,hold:false,cpn:0,x:0,y:0,d:0,trail:[{x:0,y:0}],k:0,nt:1,cx:0,cy:0,ox:0,oy:0,lt:0,started:false,last:0};
   if(ci>=0){                                   // продовження з чекпойнта
     const c=L.cp[ci],k=c.k;
@@ -788,7 +814,7 @@ function startCampaign(s){                      // у кампанії скла�
   Object.assign(opt,PRESETS.medium,{rate:1,auto:0});
   launch(s,$('#cmsg'));
 }
-const DIFF=[['easy','#22c55e'],['medium','#eab308'],['hard','#ef4444']],PV={};
+const DIFF=[['easy','#22c55e'],['medium','#eab308'],['hard','#ef4444'],['hell','#c026d3']],PV={};
 function renderLevels(){
   const box=$('#lvls');box.textContent='';if(!curPack)return;
   const prog=progress();
@@ -844,6 +870,10 @@ function update(now){
   }
   const dt=(g.hold&&!g.started)?0:Math.max(0,T-g.T),dd=DIRS[g.d];
   g.x+=dd[0]*V*dt;g.y+=dd[1]*V*dt;g.T=T;
+    for(const q of GAPS){                      // справжня позиція лінії на початку й кінці польоту
+      if(!q.fa&&T>=q.a&&T-q.a<.25)q.fa={x:g.x-dd[0]*V*(T-q.a),y:g.y-dd[1]*V*(T-q.a)};
+      if(!q.fb&&T>=q.b&&T-q.b<.25)q.fb={x:g.x-dd[0]*V*(T-q.b),y:g.y-dd[1]*V*(T-q.b)};
+    }
   if(opt.auto)while(g.nt<L.n&&T>=L.t[g.nt]){   // автогра: повертаємо точно в кутах доріжки
     const j=g.nt++,p=L.P[j],e=T-L.t[j],v=DIRS[j%2];
     g.x=p.x+v[0]*V*e;g.y=p.y+v[1]*V*e;g.trail.push({x:p.x,y:p.y});g.d=j%2;
@@ -908,15 +938,19 @@ function draw(){
   dv[1]?(ctx.moveTo(e.x-h,e.y),ctx.lineTo(e.x+h,e.y)):(ctx.moveTo(e.x,e.y-h),ctx.lineTo(e.x,e.y+h));ctx.stroke();
   // лінія гравця: слід по секціях доріжки (з висотою) + голова, що може летіти
   const zz=gapZ(GAPS,g.T),parts=L.secs.filter(q=>q.a<=g.T).map(q=>{
-    const pts=[{x:q.P[0].x,y:q.P[0].y}];
+    const pts=[q.gb&&q.gb.fb||{x:q.P[0].x,y:q.P[0].y}];
     for(let i=1;i<L.n&&L.t[i]<q.b;i++)if(L.t[i]>q.a&&i<g.trail.length)pts.push(g.trail[i]);
-    pts.push(g.T<q.b?{x:hx,y:hy}:q.P[q.P.length-1]);return{pts,H:q.H};
+    pts.push(g.T<q.b?{x:hx,y:hy}:q.ga&&q.ga.fa||q.P[q.P.length-1]);return{pts,H:q.H};
   });
-  lifted(C,sh=>{for(const q of parts)shifted(q.H,()=>{ctx.lineJoin='round';traceVisible(q.pts);strokeEl(sh?DARK:C.line,'line',8,'round');});});
+  const flightStart=q=>{const s=posAt(L.P,L.t,V,q.a),f=q.fa||s;return{x:f.x,y:f.y,dx:s.dx,dy:s.dy};};
+  lifted(C,sh=>{
+    for(const q of parts)shifted(q.H,()=>{ctx.lineJoin='round';traceVisible(q.pts);strokeEl(sh?DARK:C.line,'line',8,'round');});
+    drawFlights(C,GAPS,g.T,flightStart,V,sh);
+  });
   lifted(C,sh=>{
     ctx.shadowColor=sh?'transparent':C.line.color;ctx.shadowBlur=sh?0:14;
     ctx.beginPath();ctx.arc(hx,hy,8,0,7);ctx.fillStyle=sh?'#000':'#fff';ctx.fill();ctx.shadowBlur=0;
-  },zz.z,zz.zs);
+  },zz.z,zz.zs,zz.air);
   if(st==='dead'){ctx.beginPath();ctx.arc(hx,hy,26,0,7);ctx.strokeStyle='#ff4d6d';ctx.lineWidth=5;ctx.stroke();}
 }
 // Screen Wake Lock: не даємо екрану згаснути, поки йде рівень
