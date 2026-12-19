@@ -605,14 +605,17 @@ function drawFlights(C,gaps,T,start,V,sh){       // слід лінії в по�
   for(const q of gaps){
     const h0=h;h=q.h;
     if(q.a>T||q.b<T-8)continue;
-    const s=start(q),end=Math.min(T,q.b),n=Math.max(2,Math.ceil((end-q.a)*30)),pts=[];
-    for(let i=0;i<=n;i++){
-      const x=q.a+(end-q.a)*i/n,e=x-q.a,wx=s.x+s.dx*V*e,wy=s.y+s.dy*V*e;
-      const z=sh?Math.min(h0,q.h):gapCurve(q,h0,(x-q.a)/(q.b-q.a));
-      pts.push({x:m.a*wx+m.c*wy+m.e,y:m.b*wx+m.d*wy+m.f-z*sc});
+    let src=q.pts&&q.pts.length>1?q.pts:null;   // у грі — справжній шлях лінії, у редакторі — ідеальний
+    if(!src){
+      const s=start(q),end=Math.min(T,q.b),n=Math.max(2,Math.ceil((end-q.a)*30));src=[];
+      for(let i=0;i<=n;i++){const x=q.a+(end-q.a)*i/n,e=x-q.a;src.push({t:x,x:s.x+s.dx*V*e,y:s.y+s.dy*V*e});}
     }
+    const pts=src.map(p=>{
+      const z=gapCurve(q,h0,(p.t-q.a)/(q.b-q.a));
+      return{x:m.a*p.x+m.c*p.y+m.e,y:m.b*p.x+m.d*p.y+m.f-z*sc};
+    });
     ctx.save();ctx.setTransform(1,0,0,1,0,0);SKIP=0;ctx.lineJoin='round';trace(pts);
-    strokeEl(sh?DARK:C.line,'line',8*sc,'round');ctx.restore();
+    strokeEl(C.line,'line',8*sc,'round');ctx.restore();
   }
 }
 function sections(P,Ts,gaps,V,until=Infinity){   // шматки доріжки між обривами; P[i] відповідає часу Ts[i]
@@ -712,7 +715,7 @@ function reset(ci){
   if(typeof ci!=='number')ci=-1;
   cpUses=ci<0?0:cpUses+1;                      // старт спочатку = нова спроба
   $('#lname').textContent=$('#ename').textContent=song.title;
-  L=build(song.beats,song.dur,opt.w,song.manual);L.secs=sections(L.P,L.t,GAPS,V);GAPS.forEach(q=>{q.fa=q.fb=null;});
+  L=build(song.beats,song.dur,opt.w,song.manual);L.secs=sections(L.P,L.t,GAPS,V);GAPS.forEach(q=>{q.fa=q.fb=q.pts=null;});
   g={T:-LEAD,t0:0,hold:false,cpn:0,x:0,y:0,d:0,trail:[{x:0,y:0}],k:0,nt:1,cx:0,cy:0,ox:0,oy:0,lt:0,started:false,last:0};
   if(ci>=0){                                   // продовження з чекпойнта
     const c=L.cp[ci],k=c.k;
@@ -755,9 +758,14 @@ function finish(win){
   $('#cont').textContent='▶ '+t('cont');$('#retry').textContent='↻ '+t('retry');$('#tomenu').textContent='← '+t('menu');
   $('#end').classList.remove('hide');
 }
+function airOk(){                               // у повітрі повертати можна лише в допуску навколо справжнього повороту
+  if(!GAPS.some(q=>g.T>=q.a&&g.T<q.b))return true;
+  const near=i=>L.P[i]&&Math.hypot(g.x-L.P[i].x,g.y-L.P[i].y)<=L.w;   // допуск за відстанню до кута, як у самій доріжці
+  return near(g.k)||near(g.k+1);
+}
 function tap(){
   if(st==='ready')startPlay();
-  else if(st==='play'&&!opt.auto&&!(g.hold&&!g.started)&&!g.paused&&!GAPS.some(q=>g.T>=q.a&&g.T<q.b)){g.trail.push({x:g.x,y:g.y});g.d^=1;}
+  else if(st==='play'&&!opt.auto&&!(g.hold&&!g.started)&&!g.paused&&airOk()){g.trail.push({x:g.x,y:g.y,t:g.T});g.d^=1;}
 }
 // мишу ловимо через mousedown: так ПКМ спрацьовує, навіть коли ЛКМ ще затиснута
 cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){e.preventDefault();tap();}});
@@ -891,9 +899,11 @@ function update(now){
   }
   const dt=(g.hold&&!g.started)?0:Math.max(0,T-g.T),dd=DIRS[g.d];
   g.x+=dd[0]*V*dt;g.y+=dd[1]*V*dt;g.T=T;
-    for(const q of GAPS){                      // справжня позиція лінії на початку й кінці польоту
-      if(!q.fa&&T>=q.a&&T-q.a<.25)q.fa={x:g.x-dd[0]*V*(T-q.a),y:g.y-dd[1]*V*(T-q.a)};
-      if(!q.fb&&T>=q.b&&T-q.b<.25)q.fb={x:g.x-dd[0]*V*(T-q.b),y:g.y-dd[1]*V*(T-q.b)};
+    const T0=T-dt;
+    for(const q of GAPS){                      // справжній шлях лінії над обривом (знімаємо по кадрах)
+      if(T0<q.a&&T>=q.a){q.fa={x:g.x-dd[0]*V*(T-q.a),y:g.y-dd[1]*V*(T-q.a)};q.pts=[{t:q.a,x:q.fa.x,y:q.fa.y}];}
+      if(q.pts&&T>q.a&&T<q.b)q.pts.push({t:T,x:g.x,y:g.y});
+      if(q.pts&&!q.fb&&T0<q.b&&T>=q.b){q.fb={x:g.x-dd[0]*V*(T-q.b),y:g.y-dd[1]*V*(T-q.b)};q.pts.push({t:q.b,x:q.fb.x,y:q.fb.y});}
     }
   if(opt.auto)while(g.nt<L.n&&T>=L.t[g.nt]){   // автогра: повертаємо точно в кутах доріжки
     const j=g.nt++,p=L.P[j],e=T-L.t[j],v=DIRS[j%2];
@@ -947,7 +957,8 @@ function draw(){
     ctx.fillStyle='rgba(14,16,32,.6)';ctx.fillRect(-10,1,20,13);
     ctx.restore();ctx.restore();
   });
-  // фініш
+  // фініш: на висоті останньої секції
+  ctx.save();{const H=heightAt(GAPS,L.t[L.n]),m=ctx.getTransform();if(H)ctx.setTransform(new DOMMatrix([1,0,0,1,0,-H*Math.hypot(m.a,m.b)]).multiply(m));}
   const e=L.P[L.n],dv=DIRS[(L.n-1)%2],cs=14,cols=Math.round(L.w/cs);
   ctx.fillStyle='rgba(255,211,77,.16)';
   ctx.fillRect(dv[0]?e.x-160:e.x-h,dv[1]?e.y-160:e.y-h,dv[0]?160:L.w,dv[1]?160:L.w);
@@ -957,10 +968,11 @@ function draw(){
     dv[1]?ctx.fillRect(e.x+al,e.y+bl,cs,cs):ctx.fillRect(e.x+bl,e.y+al,cs,cs);}
   ctx.strokeStyle='#ffd34d';ctx.lineWidth=3;ctx.beginPath();
   dv[1]?(ctx.moveTo(e.x-h,e.y),ctx.lineTo(e.x+h,e.y)):(ctx.moveTo(e.x,e.y-h),ctx.lineTo(e.x,e.y+h));ctx.stroke();
+  ctx.restore();
   // лінія гравця: слід по секціях доріжки (з висотою) + голова, що може летіти
   const zz=gapZ(GAPS,g.T),parts=L.secs.filter(q=>q.a<=g.T).map(q=>{
     const pts=[q.gb&&q.gb.fb||{x:q.P[0].x,y:q.P[0].y}];
-    for(let i=1;i<L.n&&L.t[i]<q.b;i++)if(L.t[i]>q.a&&i<g.trail.length)pts.push(g.trail[i]);
+    for(let i=1;i<g.trail.length;i++){const tc=g.trail[i].t??L.t[i];if(tc>q.a&&tc<q.b)pts.push(g.trail[i]);}
     pts.push(g.T<q.b?{x:hx,y:hy}:q.ga&&q.ga.fa||q.P[q.P.length-1]);return{pts,H:q.H};
   });
   const flightStart=q=>{const s=posAt(L.P,L.t,V,q.a),f=q.fa||s;return{x:f.x,y:f.y,dx:s.dx,dy:s.dy};};
