@@ -61,5 +61,23 @@
    "dur": 0.5,
    "ease": "smooth"
   }
+ },
+ "fearofthedark": {
+  "zoom": {
+   "dist": 70,
+   "dur": 5,
+   "ease": "smooth"
+  },
+  "color": {
+   "line": "#7eff75",
+   "left": "#8ff0ee",
+   "right": "#8ff0ee",
+   "track": "#1b1b1d",
+   "bg": "#070709"
+  },
+  "fade": {
+   "dur": 5,
+   "ease": "smooth"
+  }
  }
 }
