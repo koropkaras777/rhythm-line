@@ -153,6 +153,12 @@ button:disabled{opacity:.45;cursor:default}
   <div class="side"><button id="hintBtn"></button><button id="rdBack"></button></div>
 </div>
 
+<div id="pauseOv" class="ov hide">
+  <h2 data-i18n="pause"></h2>
+  <button class="go big" id="resume"></button>
+  <button id="pmenu"></button>
+</div>
+
 <div id="end" class="ov hide">
   <div id="ename"></div>
   <div id="crowns"></div>
@@ -193,8 +199,8 @@ sync();
 
 /* ---------- мови ---------- */
 const I18N={
- uk:{tap:'Тапніть, щоб почати',perfect:'Ідеально',great:'Чудово',ok:'Пройдено',campaign:'Кампанія',free:'Вільна гра',back:'← Назад',soon:'Скоро',packDef:'Пак',diff:'Складність',hints:'Підказки',auto:'Автоматична гра',autoTxt:'Автогра: лінія пройде рівень сама — просто дивіться й слухайте',easy:'Легко',medium:'Середньо',hard:'Складно',hell:'Пекельно',on:'Увімк.',off:'Вимк.',custom:'Кастомні налаштування',width:'Товщина доріжки',wide:'Широка',mid:'Середня',narrow:'Вузька',speed:'Швидкість мелодії',orig:'Оригінал',gap:'Мін. відстань між поворотами (менше = більше поворотів)',song:'Мелодія',own:'📂 Власна мелодія',play:'Грати',ready:'Готово!',turns:'Поворотів на рівні: ',hintTxt:'Жовта точка — лише підказка, де тапати. Лінія повертає там, де ви натиснули',start:'Натисніть <b>пробіл</b>, <b>ЛКМ</b> або торкніться екрана, щоб почати',finish:'🏁 Фініш!',cleared:'Рівень пройдено!',miss:'Промах',left:'Лінія виїхала за доріжку',done:'пройдено',retry:'Ще раз',cont:'Продовжити з чекпойнта',menu:'Меню',loading:'Завантаження мелодії…',analysis:'Аналіз ритму… ',errPick:'Оберіть мелодію або завантажте власну.',errLoad:'Не вдалося завантажити файл мелодії.',errDecode:'Не вдалося розпізнати аудіо.',errGen:'Помилка',empty:'— тека music/ порожня —'},
- en:{tap:'Tap to start',perfect:'Perfect',great:'Great',ok:'Cleared',campaign:'Campaign',free:'Free play',back:'← Back',soon:'Coming soon',packDef:'Pack',diff:'Difficulty',hints:'Hints',auto:'Autoplay',autoTxt:'Autoplay: the line plays the level by itself — just watch and listen',easy:'Easy',medium:'Medium',hard:'Hard',hell:'Hell',on:'On',off:'Off',custom:'Custom settings',width:'Track width',wide:'Wide',mid:'Medium',narrow:'Narrow',speed:'Song speed',orig:'Original',gap:'Min. gap between turns (smaller = more turns)',song:'Song',own:'📂 Your own song',play:'Play',ready:'Ready!',turns:'Turns in level: ',hintTxt:'The yellow dot is only a hint of where to tap. The line turns where you tap',start:'Press <b>Space</b>, <b>left click</b> or tap the screen to start',finish:'🏁 Finish!',cleared:'Level complete!',miss:'Missed',left:'The line left the track',done:'progress',retry:'Retry',cont:'Continue from checkpoint',menu:'Menu',loading:'Loading song…',analysis:'Analyzing rhythm… ',errPick:'Pick a song or upload your own.',errLoad:'Could not load the song file.',errDecode:'Could not decode the audio.',errGen:'Error',empty:'— music/ folder is empty —'}
+ uk:{pause:'Пауза',resume:'▶ Продовжити',tap:'Тапніть, щоб почати',perfect:'Ідеально',great:'Чудово',ok:'Пройдено',campaign:'Кампанія',free:'Вільна гра',back:'← Назад',soon:'Скоро',packDef:'Пак',diff:'Складність',hints:'Підказки',auto:'Автоматична гра',autoTxt:'Автогра: лінія пройде рівень сама — просто дивіться й слухайте',easy:'Легко',medium:'Середньо',hard:'Складно',hell:'Пекельно',on:'Увімк.',off:'Вимк.',custom:'Кастомні налаштування',width:'Товщина доріжки',wide:'Широка',mid:'Середня',narrow:'Вузька',speed:'Швидкість мелодії',orig:'Оригінал',gap:'Мін. відстань між поворотами (менше = більше поворотів)',song:'Мелодія',own:'📂 Власна мелодія',play:'Грати',ready:'Готово!',turns:'Поворотів на рівні: ',hintTxt:'Жовта точка — лише підказка, де тапати. Лінія повертає там, де ви натиснули',start:'Натисніть <b>пробіл</b>, <b>ЛКМ</b> або торкніться екрана, щоб почати',finish:'🏁 Фініш!',cleared:'Рівень пройдено!',miss:'Промах',left:'Лінія виїхала за доріжку',done:'пройдено',retry:'Ще раз',cont:'Продовжити з чекпойнта',menu:'Меню',loading:'Завантаження мелодії…',analysis:'Аналіз ритму… ',errPick:'Оберіть мелодію або завантажте власну.',errLoad:'Не вдалося завантажити файл мелодії.',errDecode:'Не вдалося розпізнати аудіо.',errGen:'Помилка',empty:'— тека music/ порожня —'},
+ en:{pause:'Paused',resume:'▶ Resume',tap:'Tap to start',perfect:'Perfect',great:'Great',ok:'Cleared',campaign:'Campaign',free:'Free play',back:'← Back',soon:'Coming soon',packDef:'Pack',diff:'Difficulty',hints:'Hints',auto:'Autoplay',autoTxt:'Autoplay: the line plays the level by itself — just watch and listen',easy:'Easy',medium:'Medium',hard:'Hard',hell:'Hell',on:'On',off:'Off',custom:'Custom settings',width:'Track width',wide:'Wide',mid:'Medium',narrow:'Narrow',speed:'Song speed',orig:'Original',gap:'Min. gap between turns (smaller = more turns)',song:'Song',own:'📂 Your own song',play:'Play',ready:'Ready!',turns:'Turns in level: ',hintTxt:'The yellow dot is only a hint of where to tap. The line turns where you tap',start:'Press <b>Space</b>, <b>left click</b> or tap the screen to start',finish:'🏁 Finish!',cleared:'Level complete!',miss:'Missed',left:'The line left the track',done:'progress',retry:'Retry',cont:'Continue from checkpoint',menu:'Menu',loading:'Loading song…',analysis:'Analyzing rhythm… ',errPick:'Pick a song or upload your own.',errLoad:'Could not load the song file.',errDecode:'Could not decode the audio.',errGen:'Error',empty:'— music/ folder is empty —'}
 };
 let lang=(navigator.language||'').slice(0,2)==='uk'?'uk':'en';
 try{const sv=localStorage.getItem('rl-lang');if(sv&&I18N[sv])lang=sv;}catch(e){}
@@ -702,6 +708,7 @@ function updateHintBtn(){
 }
 $('#hintBtn').onclick=()=>{opt.hints=opt.hints?0:1;try{localStorage.setItem('rl-hints',opt.hints);}catch(e){}updateHintBtn();};
 function reset(ci){
+  $('#pauseOv').classList.add('hide');
   if(typeof ci!=='number')ci=-1;
   cpUses=ci<0?0:cpUses+1;                      // старт спочатку = нова спроба
   $('#lname').textContent=$('#ename').textContent=song.title;
@@ -750,7 +757,7 @@ function finish(win){
 }
 function tap(){
   if(st==='ready')startPlay();
-  else if(st==='play'&&!opt.auto&&!(g.hold&&!g.started)&&!GAPS.some(q=>g.T>=q.a&&g.T<q.b)){g.trail.push({x:g.x,y:g.y});g.d^=1;}
+  else if(st==='play'&&!opt.auto&&!(g.hold&&!g.started)&&!g.paused&&!GAPS.some(q=>g.T>=q.a&&g.T<q.b)){g.trail.push({x:g.x,y:g.y});g.d^=1;}
 }
 // мишу ловимо через mousedown: так ПКМ спрацьовує, навіть коли ЛКМ ще затиснута
 cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){e.preventDefault();tap();}});
@@ -765,7 +772,21 @@ addEventListener('keydown',e=>{
 });
 $('#retry').onclick=()=>reset();$('#cont').onclick=()=>reset(cpSave);
 function toMenu(){audio.pause();st='menu';L=null;['#end','#ready','#bar','#ctl'].forEach(x=>$(x).classList.add('hide'));
+  $('#pauseOv').classList.add('hide');
   if(mode==='camp'){renderLevels();showScreen('pack');}else showScreen('menu');}
+// вкладку згорнули — ставимо рівень (і музику) на паузу; далі лише вручну
+function pauseNow(){
+  if(st!=='play'||!g||g.paused||!g.started)return;
+  g.paused=true;audio.pause();$('#pb').textContent='▶';$('#pauseOv').classList.remove('hide');
+  $('#resume').textContent=t('resume');$('#pmenu').textContent='← '+t('menu');
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseNow();});
+addEventListener('pagehide',pauseNow);
+$('#resume').onclick=()=>{
+  $('#pauseOv').classList.add('hide');if(!g.paused)return;
+  g.paused=false;$('#pb').textContent='⏸';g.last=performance.now();audio.play().catch(()=>{});
+};
+$('#pmenu').onclick=()=>toMenu();
 $('#tomenu').onclick=toMenu;$('#rdBack').onclick=toMenu;$('#mb').onclick=toMenu;$('#pb').onclick=togglePause;
 async function launch(entry,msg){
   if(st!=='menu')return;
