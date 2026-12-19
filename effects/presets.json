@@ -45,5 +45,21 @@
    "dur": 0.5,
    "ease": "smooth"
   }
+ },
+ "icentdanceblue": {
+  "zoom": {
+   "dist": 70,
+   "dur": 1,
+   "ease": "smooth"
+  },
+  "color": {
+   "line": "#404bdd",
+   "left": "#404bdd",
+   "right": "#404bdd"
+  },
+  "fade": {
+   "dur": 0.5,
+   "ease": "smooth"
+  }
  }
 }
